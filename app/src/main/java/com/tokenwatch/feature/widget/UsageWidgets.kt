@@ -44,8 +44,12 @@ import kotlinx.coroutines.launch
 
 /** Long windows (weekly or monthly) share a widget, grouped the way alert limits are. */
 enum class WidgetKind(val title: String, val includes: (QuotaWindowType) -> Boolean, val providers: List<AiProvider>) {
-    // Copilot has no session window, so it would always be an empty glass here.
-    SESSION("Current session", { it == QuotaWindowType.ROLLING_HOURS || it == QuotaWindowType.DAILY }, AiProvider.entries - AiProvider.COPILOT),
+    // Copilot (monthly credits) and Grok (one weekly pool) have no session window, so they'd always be empty glasses here.
+    SESSION(
+        "Current session",
+        { it == QuotaWindowType.ROLLING_HOURS || it == QuotaWindowType.DAILY },
+        AiProvider.entries - AiProvider.COPILOT - AiProvider.GROK,
+    ),
     WEEKLY("Weekly", { it.usesWeeklyLimit }, AiProvider.entries),
     // Session as the glass and weekly as a bar; see combinedMeters.
     COMBINED("Current session", SESSION.includes, AiProvider.entries),
@@ -77,7 +81,7 @@ fun widgetMeters(snapshots: List<ProviderSnapshot>, kind: WidgetKind, limits: Al
 
 /**
  * The combined widget's (glass, bar) per provider: the session window as the glass and the weekly one as
- * the bar. A provider without a session window (Copilot's monthly credits) shows its long window in both.
+ * the bar. A provider without a session window (Copilot's monthly credits, Grok's weekly pool) shows its long window in both.
  */
 fun combinedMeters(snapshots: List<ProviderSnapshot>, limits: AlertLimits? = null): List<Pair<WidgetMeter, WidgetMeter>> =
     widgetMeters(snapshots, WidgetKind.COMBINED, limits).zip(widgetMeters(snapshots, WidgetKind.WEEKLY, limits)) { session, weekly ->
@@ -85,7 +89,8 @@ fun combinedMeters(snapshots: List<ProviderSnapshot>, limits: AlertLimits? = nul
     }
 
 object UsageWidgets {
-    private val meterIds = listOf(R.id.meter_0, R.id.meter_1, R.id.meter_2, R.id.meter_3)
+    private val meterIds = listOf(R.id.meter_0, R.id.meter_1, R.id.meter_2, R.id.meter_3, R.id.meter_4)
+    private val extraColumnIds = listOf(R.id.meter_column_3, R.id.meter_column_4)
 
     /** Redraws every placed widget of every kind. Called whenever cached usage or the alert limits change. */
     fun updateAll(context: Context, snapshots: List<ProviderSnapshot>, limits: AlertLimits?) {
@@ -100,13 +105,13 @@ object UsageWidgets {
         val isDark = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         val views = RemoteViews(context.packageName, R.layout.widget_usage)
         val meters = if (kind == WidgetKind.COMBINED) combinedMeters(snapshots, limits) else widgetMeters(snapshots, kind, limits).map { it to null }
-        views.setViewVisibility(R.id.meter_column_3, if (meters.size > 3) View.VISIBLE else View.GONE)
+        extraColumnIds.forEachIndexed { i, id -> views.setViewVisibility(id, if (meters.size > 3 + i) View.VISIBLE else View.GONE) }
         meters.forEachIndexed { i, (meter, bar) ->
             views.setImageViewBitmap(meterIds[i], glass(context, meter, isDark, bar))
             views.setContentDescription(
                 meterIds[i],
                 meter.provider.displayName + " " + describe(meter, kind.title) +
-                    // Copilot's glass and bar are the same window, so it's read once.
+                    // Copilot's and Grok's glass and bar are the same window, so it's read once.
                     (bar?.takeIf { it !== meter }?.let { ", " + describe(it, WidgetKind.WEEKLY.title) } ?: ""),
             )
         }
@@ -154,9 +159,9 @@ object UsageWidgets {
         val android = bitmap.asAndroidBitmap()
         val draw = Canvas(android)
         val x = 28 * density
-        // Provider mark above the numeral. The OpenAI and Copilot marks are monochrome, so they follow the text color.
+        // Provider mark above the numeral. The OpenAI, Copilot and Grok marks are monochrome, so they follow the text color.
         val logo = context.getDrawable(logoFor(meter.provider))!!.mutate()
-        if (meter.provider == AiProvider.CODEX || meter.provider == AiProvider.COPILOT) logo.setTint(context.getColor(R.color.widget_text))
+        if (meter.provider in MONOCHROME_MARKS) logo.setTint(context.getColor(R.color.widget_text))
         logo.setBounds(x.toInt(), (4 * density).toInt(), (x + 13 * density).toInt(), (17 * density).toInt())
         logo.draw(draw)
         val engraved = ResourcesCompat.getFont(context, R.font.barlow_condensed_semibold)
@@ -202,7 +207,10 @@ object UsageWidgets {
         AiProvider.CODEX -> R.drawable.ic_provider_codex
         AiProvider.GEMINI -> R.drawable.ic_provider_gemini
         AiProvider.COPILOT -> R.drawable.ic_provider_copilot
+        AiProvider.GROK -> R.drawable.ic_provider_grok
     }
+
+    private val MONOCHROME_MARKS = setOf(AiProvider.CODEX, AiProvider.COPILOT, AiProvider.GROK)
 
     private fun receiverFor(kind: WidgetKind) = when (kind) {
         WidgetKind.SESSION -> SessionWidgetReceiver::class.java

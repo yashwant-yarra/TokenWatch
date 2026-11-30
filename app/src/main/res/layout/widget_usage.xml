@@ -26,9 +26,13 @@
             <ImageView android:id="@+id/meter_2" style="@style/WidgetMeter" />
         </LinearLayout>
 
-        <!-- Copilot: weekly widget only; the session widget hides this column. -->
+        <!-- Copilot and Grok: weekly and combined widgets only; the session widget hides these columns. -->
         <LinearLayout android:id="@+id/meter_column_3" style="@style/WidgetMeterColumn">
             <ImageView android:id="@+id/meter_3" style="@style/WidgetMeter" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/meter_column_4" style="@style/WidgetMeterColumn">
+            <ImageView android:id="@+id/meter_4" style="@style/WidgetMeter" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

@@ -40,12 +40,15 @@ object ProviderColors {
         AiProvider.CODEX to Color(0xFF0A7F62),
         AiProvider.GEMINI to Color(0xFF2F6FD6),
         AiProvider.COPILOT to Color(0xFF8250DF),
+        // xAI's brand is black and white, so Grok's sand is a cool slate that still reads apart from the rest.
+        AiProvider.GROK to Color(0xFF55606E),
     )
     private val dark = mapOf(
         AiProvider.CLAUDE to Color(0xFFE08B6B),
         AiProvider.CODEX to Color(0xFF3CCB9C),
         AiProvider.GEMINI to Color(0xFF6FA8FF),
         AiProvider.COPILOT to Color(0xFFA371F7),
+        AiProvider.GROK to Color(0xFFB4BFCC),
     )
 
     /** The sand color for a provider's glasses. */

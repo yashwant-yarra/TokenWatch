@@ -90,7 +90,7 @@ internal suspend fun WebView.readUsage(spec: UsagePageSpec, save: suspend (Strin
     repeat(MAX_POLLS) {
         delay(2_000)
         val url = url?.let(Uri::parse)
-        val payload = if (url != null && url.host == usageHost && !url.isSignedOutPage()) extractNow(spec) else UsagePageSpec.SIGNED_OUT
+        val payload = if (url != null && url.host == usageHost && !url.isSignedOutPage(spec)) extractNow(spec) else UsagePageSpec.SIGNED_OUT
         if (payload != UsagePageSpec.SIGNED_OUT) {
             signedOutPolls = 0
             if (payload != null && save(payload)) return null
@@ -105,12 +105,13 @@ internal suspend fun WebView.readUsage(spec: UsagePageSpec, save: suspend (Strin
 /**
  * Where a signed-out session ends up: a sign-in page, or the site's bare home page (ChatGPT shows its
  * logged-out home instead of the usage page). Usage pages may redirect elsewhere on the same site, as
- * Claude does to its settings panel, so any other page counts as signed in.
+ * Claude does to its settings panel, so any other page counts as signed in. Where the usage page is
+ * itself the home page (Grok), the home page proves nothing and that provider's reader decides.
  */
-private fun Uri.isSignedOutPage(): Boolean = isSignedOutPath(pathSegments)
+private fun Uri.isSignedOutPage(spec: UsagePageSpec): Boolean = isSignedOutPath(pathSegments, spec.usageIsHomePage)
 
-internal fun isSignedOutPath(segments: List<String>): Boolean =
-    segments.isEmpty() || segments.any { it in setOf("login", "logout", "log-in", "auth", "signin") }
+internal fun isSignedOutPath(segments: List<String>, usageIsHomePage: Boolean = false): Boolean =
+    segments.isEmpty() && !usageIsHomePage || segments.any { it in setOf("login", "logout", "log-in", "auth", "signin") }
 
 private suspend fun WebView.extractNow(spec: UsagePageSpec): String? = suspendCancellableCoroutine { cont ->
     extract(spec) { if (cont.isActive) cont.resume(it) }

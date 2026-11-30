@@ -10,7 +10,7 @@
 
     <!-- One glass with its reading, drawn as a single bitmap in UsageWidgets. -->
     <style name="WidgetMeter">
-        <!-- Fills its column and shrinks to fit when four glasses share a narrow widget (never grows past its bitmap). -->
+        <!-- Fills its column and shrinks to fit when five glasses share a narrow widget (never grows past its bitmap). -->
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">56dp</item>
         <item name="android:scaleType">centerInside</item>
