@@ -14,19 +14,19 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal">
 
-        <LinearLayout style="@style/WidgetMeterColumn">
+        <LinearLayout android:id="@+id/meter_column_0" style="@style/WidgetMeterColumn">
             <ImageView android:id="@+id/meter_0" style="@style/WidgetMeter" />
         </LinearLayout>
 
-        <LinearLayout style="@style/WidgetMeterColumn">
+        <LinearLayout android:id="@+id/meter_column_1" style="@style/WidgetMeterColumn">
             <ImageView android:id="@+id/meter_1" style="@style/WidgetMeter" />
         </LinearLayout>
 
-        <LinearLayout style="@style/WidgetMeterColumn">
+        <LinearLayout android:id="@+id/meter_column_2" style="@style/WidgetMeterColumn">
             <ImageView android:id="@+id/meter_2" style="@style/WidgetMeter" />
         </LinearLayout>
 
-        <!-- Copilot and Grok: weekly and combined widgets only; the session widget hides these columns. -->
+        <!-- Columns past the widget's own glass count are hidden (session widget: no Copilot or Grok; custom widgets: the user's picks). -->
         <LinearLayout android:id="@+id/meter_column_3" style="@style/WidgetMeterColumn">
             <ImageView android:id="@+id/meter_3" style="@style/WidgetMeter" />
         </LinearLayout>

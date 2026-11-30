@@ -35,6 +35,9 @@ connection shows as expired with a Reconnect button. Provider markup changes may
 - **Home-screen widgets**: "Current session", "Weekly & monthly", and "Session & weekly" (one row,
   resizable in width: session as the glass, weekly as a bar under it). Widgets draw your alert line
   and turn red past it.
+- **Custom widget**: Settings → Home screen widgets → Create custom widget. Pick Session, Weekly or
+  Both and which providers to show, check the live preview, and tap "Add to home screen". Each placed
+  widget keeps its own picks; one added from the launcher's widget list shows every provider.
 - **Quick settings tile** showing the window closest to empty; tap it to re-read every connected provider.
 
 ## Structure
