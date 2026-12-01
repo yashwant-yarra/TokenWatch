@@ -310,7 +310,6 @@ private fun ProviderShelf(
                 stale = stale,
                 tall = lead,
                 spinning = spinning,
-                stacked = compact,
                 modifier = Modifier.padding(top = 4.dp, bottom = if (stale) 12.dp else 24.dp),
             )
         }
