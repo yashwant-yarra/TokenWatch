@@ -4,7 +4,7 @@ Kotlin, Jetpack Compose, Material 3, MVVM, Hilt, Room, DataStore, Navigation Com
 Private Android app that reads subscription quota from the signed-in Claude, Codex, Gemini,
 GitHub Copilot, and Grok usage pages. Extracted percentages and reset times stay on-device in Room.
 
-Current version: **1.4.0**. Signed APKs and release notes are on the
+Current version: **1.4.1**. Signed APKs and release notes are on the
 [releases page](https://github.com/yashwant-yarra/TokenWatch/releases).
 
 ## Run
