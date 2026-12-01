@@ -39,7 +39,7 @@ It reads the numbers each provider shows its own signed-in user, on-device, inst
 - Name: TokenWatch.
 - Playful and premium (user requirement, 2026-10-19): the app should feel delightful to touch and expensive to look at.
 - No stock Android or Material elements anywhere the user can see (user requirement, 2026-10-19): controls, bars, dialogs, icons, press feedback, transitions, widgets and the launcher icon are all drawn in the app's own world. Material may stay only as invisible plumbing (theme tokens, layout, gesture handling); system Back, accessibility roles and 48dp touch targets are kept.
-- Provider marks for Claude, Codex (OpenAI) and Gemini are used to identify providers (`res/drawable/ic_provider_*.xml`); the OpenAI mark is monochrome and follows the text color.
+- Provider marks for Claude, Codex (OpenAI) and Gemini are used to identify providers (`res/drawable/ic_provider_*.xml`); the OpenAI mark is monochrome and follows the text color. Grok uses a plain "G" placeholder (no CC0 Grok mark exists), also monochrome.
 
 ## Evidence on Hand
 

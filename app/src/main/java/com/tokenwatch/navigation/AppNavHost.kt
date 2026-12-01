@@ -60,6 +60,7 @@ import com.tokenwatch.feature.settings.SettingsScreen
 import com.tokenwatch.feature.websession.UsageRefreshHost
 import com.tokenwatch.feature.websession.WebSessionScreen
 import com.tokenwatch.feature.websession.WebSessionViewModel
+import com.tokenwatch.feature.widget.CustomWidgetScreen
 
 enum class TopLevelDestination(val route: String, val label: String, val glyph: Glyph) {
     DASHBOARD("dashboard", "Usage", Glyph.USAGE),
@@ -70,6 +71,7 @@ enum class TopLevelDestination(val route: String, val label: String, val glyph: 
 
 private const val PROVIDER_ROUTE = "provider/{${ProviderDetailViewModel.ARG_PROVIDER}}"
 private const val WEB_SESSION_ROUTE = "web-session/{${WebSessionViewModel.ARG_PROVIDER}}"
+private const val CUSTOM_WIDGET_ROUTE = "custom-widget"
 
 private fun providerRoute(provider: AiProvider) = "provider/${provider.name}"
 private fun webSessionRoute(provider: AiProvider) = "web-session/${provider.name}"
@@ -126,7 +128,10 @@ fun AppNavHost() {
                     onWebSession = { navController.navigate(webSessionRoute(it)) },
                 )
             }
-            composable(TopLevelDestination.SETTINGS.route) { SettingsScreen() }
+            composable(TopLevelDestination.SETTINGS.route) {
+                SettingsScreen(onCreateWidget = { navController.navigate(CUSTOM_WIDGET_ROUTE) })
+            }
+            composable(CUSTOM_WIDGET_ROUTE) { CustomWidgetScreen(onBack = { navController.popBackStack() }) }
             composable(
                 route = PROVIDER_ROUTE,
                 arguments = listOf(navArgument(ProviderDetailViewModel.ARG_PROVIDER) { type = NavType.StringType }),

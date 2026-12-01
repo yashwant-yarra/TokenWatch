@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Placeholder: a plain "G" monogram, not xAI's mark. Simple Icons (where the other marks come from) has no
+     Grok mark; swap in the official one from xAI's brand assets if its terms allow. Monochrome, tinted in code. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M18.4,6.6 A8.5,8.5 0 1,0 20.5,12 H13"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

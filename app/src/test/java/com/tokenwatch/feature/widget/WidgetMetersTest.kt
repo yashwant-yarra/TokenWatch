@@ -34,12 +34,13 @@ class WidgetMetersTest {
             snapshot(AiProvider.GEMINI, ConnectionStatus.CONNECTED, QuotaWindowType.WEEKLY to 5.0, QuotaWindowType.ROLLING_HOURS to 1.0),
             snapshot(AiProvider.CLAUDE, ConnectionStatus.CONNECTED, QuotaWindowType.WEEKLY to 35.0, QuotaWindowType.ROLLING_HOURS to 38.0),
             snapshot(AiProvider.COPILOT, ConnectionStatus.CONNECTED, QuotaWindowType.MONTHLY to 25.0),
+            snapshot(AiProvider.GROK, ConnectionStatus.CONNECTED, QuotaWindowType.WEEKLY to 42.0),
         )
-        // Copilot has only a monthly window: it sits on the weekly widget and is left off the session one.
+        // Copilot (monthly) and Grok (weekly pool) have no session window: they sit on the weekly widget only.
         assertEquals(listOf(38.0, null, 1.0), widgetMeters(snapshots, WidgetKind.SESSION).map { it.usedPercent })
-        assertEquals(listOf(35.0, null, 5.0, 25.0), widgetMeters(snapshots, WidgetKind.WEEKLY).map { it.usedPercent })
-        assertEquals(AiProvider.entries - AiProvider.COPILOT, widgetMeters(snapshots, WidgetKind.SESSION).map { it.provider })
-        assertEquals("MONTHLY", widgetMeters(snapshots, WidgetKind.WEEKLY).last().windowLabel)
+        assertEquals(listOf(35.0, null, 5.0, 25.0, 42.0), widgetMeters(snapshots, WidgetKind.WEEKLY).map { it.usedPercent })
+        assertEquals(AiProvider.entries - AiProvider.COPILOT - AiProvider.GROK, widgetMeters(snapshots, WidgetKind.SESSION).map { it.provider })
+        assertEquals("MONTHLY", widgetMeters(snapshots, WidgetKind.WEEKLY).first { it.provider == AiProvider.COPILOT }.windowLabel)
     }
 
     @Test
@@ -48,12 +49,14 @@ class WidgetMetersTest {
             snapshot(AiProvider.CLAUDE, ConnectionStatus.CONNECTED, QuotaWindowType.WEEKLY to 35.0, QuotaWindowType.ROLLING_HOURS to 38.0),
             snapshot(AiProvider.CODEX, ConnectionStatus.DISCONNECTED, QuotaWindowType.WEEKLY to 80.0, QuotaWindowType.ROLLING_HOURS to 10.0),
             snapshot(AiProvider.COPILOT, ConnectionStatus.CONNECTED, QuotaWindowType.MONTHLY to 25.0),
+            snapshot(AiProvider.GROK, ConnectionStatus.CONNECTED, QuotaWindowType.WEEKLY to 42.0),
         )
         val meters = combinedMeters(snapshots)
         assertEquals(AiProvider.entries, meters.map { it.first.provider })
-        // Glass, bar: session and weekly; nothing for a signed-out provider; Copilot's monthly window in both.
+        // Glass, bar: session and weekly; nothing for a signed-out provider; Copilot's monthly window and Grok's
+        // weekly pool in both.
         assertEquals(
-            listOf(38.0 to 35.0, null to null, null to null, 25.0 to 25.0),
+            listOf(38.0 to 35.0, null to null, null to null, 25.0 to 25.0, 42.0 to 42.0),
             meters.map { (glass, bar) -> glass.usedPercent to bar.usedPercent },
         )
     }
@@ -69,7 +72,7 @@ class WidgetMetersTest {
         assertEquals(60 to false, claudeGlass.alertUsed to claudeGlass.pastLine)
         assertEquals(80 to true, claudeBar.alertUsed to claudeBar.pastLine)
         // Copilot's monthly glass uses the weekly limit, as alerts do.
-        assertEquals(80 to true, combinedMeters(snapshots, limits).last().first.let { it.alertUsed to it.pastLine })
+        assertEquals(80 to true, combinedMeters(snapshots, limits).first { it.first.provider == AiProvider.COPILOT }.first.let { it.alertUsed to it.pastLine })
         // Alerts off: no line, and only nearly full windows (90% used) read as past it.
         val off = combinedMeters(snapshots).first()
         assertEquals(listOf(null to false, null to false), listOf(off.first, off.second).map { it.alertUsed to it.pastLine })

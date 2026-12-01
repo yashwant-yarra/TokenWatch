@@ -20,7 +20,16 @@ data class UsagePageSpec(
         AiProvider.CODEX -> setOf("chatgpt.com", "openai.com")
         AiProvider.GEMINI -> setOf("gemini.google.com", "google.com")
         AiProvider.COPILOT -> setOf("github.com")
+        // x.com stays out: it's shared X sign-in, like Google and Apple for the others.
+        AiProvider.GROK -> setOf("grok.com", "x.ai")
     }
+
+    /**
+     * Whether the usage page is the site's bare home page (Grok's usage opens as a settings panel over
+     * grok.com/?_s=usage). A bare home page then can't mean signed out, so the reader decides that itself.
+     */
+    val usageIsHomePage: Boolean = runCatching { java.net.URI(url).path.isNullOrEmpty() || java.net.URI(url).path == "/" }
+        .getOrDefault(false)
 
     /**
      * Gemini reads whichever Google account is signed in, so it keeps its own cookie store. Otherwise a
@@ -104,6 +113,15 @@ data class UsagePageSpec(
                 setOf("github.com", "appleid.apple.com") + GOOGLE_SIGN_IN,
                 COPILOT_SCRIPT,
             )
+            AiProvider.GROK -> UsagePageSpec(
+                provider,
+                // Settings → Usage. xAI documents grok.com/?_s=billing for Settings → Billing; this is the same
+                // panel's Usage tab (address UNVERIFIED, 2026-11). Signed out, grok.com shows its home page here.
+                "https://grok.com/?_s=usage",
+                // Sign-in runs on accounts.x.ai and also offers X, Google and Apple.
+                setOf("grok.com", "x.ai", "x.com", "twitter.com", "appleid.apple.com") + GOOGLE_SIGN_IN,
+                GROK_SCRIPT,
+            )
         }
 
         // Account readers: a JS expression giving the signed-in email the page itself holds, or null.
@@ -175,16 +193,10 @@ data class UsagePageSpec(
             })()
         """.trimIndent()
 
-        private fun extractionScript(
-            selector: String,
-            labelPattern: String,
-            planPattern: String? = null,
-            headingPlanPattern: String? = null,
-            accountScript: String? = null,
-        ) = """
-            (() => {
-              const clean = value => (value || "").replace(/\s+/g, " ").trim();
-              const resetInstant = value => {
+        // Turns a page's reset text ("in 4 hr 12 min", "Tue 11:00 PM", "Oct 29 at 10:07 PM") into an ISO
+        // instant, or null. A JS function expression, shared by the readers below.
+        private val RESET_INSTANT = """
+            value => {
                 const text = clean(value).replace(/^resets?\s+/i, "");
                 const relative = text.match(/^in\s+(?:(\d+)\s*d(?:ays?)?)?\s*(?:(\d+)\s*h(?:r|ours?)?)?\s*(?:(\d+)\s*m(?:in(?:utes?)?)?)?/i);
                 if (relative?.[0]?.trim() !== "in") {
@@ -216,8 +228,53 @@ data class UsagePageSpec(
                   result.setDate(result.getDate() + offset);
                 } else if (result <= now) result.setDate(result.getDate() + 1);
                 return result.toISOString();
-              };
-              const candidates = [...document.querySelectorAll("$selector")]
+              }
+        """.trim()
+
+        // Grok has one weekly pool shared by Chat, Imagine, Voice and Build (since 2026-06). Settings → Usage shows
+        // it as a percentage bar with the reset, then a per-product breakdown (xAI's Grok FAQ). The exact wording
+        // is UNVERIFIED, so this reads the smallest block holding "weekly", a percent and "reset", and takes a
+        // bare percent as used (it's a usage bar). Free accounts have no weekly pool and get no reading.
+        private val GROK_SCRIPT = """
+            (() => {
+              const clean = value => (value || "").replace(/\s+/g, " ").trim();
+              const resetInstant = $RESET_INSTANT;
+              const block = [...document.querySelectorAll("div, section")].map(node => clean(node.innerText))
+                .filter(text => text.length <= 600 && /\bweekly\b/i.test(text) && /\d+(?:\.\d+)?\s*%/.test(text) && /\bresets?\b/i.test(text))
+                .sort((a, b) => a.length - b.length)[0];
+              if (!block) {
+                // Signed out, the page is grok.com's home with links to xAI's sign-in.
+                return document.querySelector('a[href*="accounts.x.ai/sign-in"], a[href*="accounts.x.ai/sign-up"]') ? "$SIGNED_OUT" : null;
+              }
+              // The pool's own figure is the first percent after "weekly"; the breakdown's figures follow it.
+              const percent = block.slice(block.search(/\bweekly\b/i)).match(/(\d+(?:\.\d+)?)\s*%\s*(used|remaining|left)?/i);
+              if (!percent) return null;
+              // The reset, up to the next figure. Longest reading first, so "Dec 3 at 5:00 PM" isn't cut to "Dec 3".
+              const words = (block.match(/\bresets?\s+(?:on\s+)?(.*)/i)?.[1] || "").split(/\s*\d+(?:\.\d+)?\s*%/)[0].split(" ").slice(0, 8);
+              let resetsAt = null;
+              for (let n = words.length; n > 0 && !resetsAt; n--) resetsAt = resetInstant(words.slice(0, n).join(" "));
+              return JSON.stringify({schemaVersion: 1, planName: null, accountLabel: null, windows: [{
+                windowId: "weekly",
+                label: "Weekly",
+                windowType: "WEEKLY",
+                percent: Math.min(100, Number(percent[1])),
+                percentMeaning: percent[2] && !/used/i.test(percent[2]) ? "REMAINING" : "USED",
+                resetsAt
+              }]});
+            })()
+        """.trimIndent()
+
+        private fun extractionScript(
+            selector: String,
+            labelPattern: String,
+            planPattern: String? = null,
+            headingPlanPattern: String? = null,
+            accountScript: String? = null,
+        ) = """
+            (() => {
+              const clean = value => (value || "").replace(/\s+/g, " ").trim();
+              const resetInstant = $RESET_INSTANT;
+              const candidates =[...document.querySelectorAll("$selector")]
                 .filter(node => /$labelPattern/i.test(clean(node.innerText)))
                 .map(node => {
                   let current = node;

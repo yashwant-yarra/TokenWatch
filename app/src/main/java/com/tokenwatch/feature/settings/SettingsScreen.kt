@@ -63,7 +63,7 @@ import com.tokenwatch.feature.tile.UsageTile
 import com.tokenwatch.domain.model.ThemeMode
 
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(onCreateWidget: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
 
@@ -98,13 +98,13 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
         if (current == null) {
             LoadingState(Modifier.padding(padding))
         } else {
-            SettingsBody(current, viewModel, Modifier.padding(padding))
+            SettingsBody(current, viewModel, onCreateWidget, Modifier.padding(padding))
         }
     }
 }
 
 @Composable
-private fun SettingsBody(settings: AppSettings, vm: SettingsViewModel, modifier: Modifier) {
+private fun SettingsBody(settings: AppSettings, vm: SettingsViewModel, onCreateWidget: () -> Unit, modifier: Modifier) {
     var confirm by rememberSaveable { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -193,9 +193,22 @@ private fun SettingsBody(settings: AppSettings, vm: SettingsViewModel, modifier:
             }
         }
 
+        item {
+            Arrive(4) {
+                Section(title = "Home screen widgets") {
+                    Text(
+                        "Pick the providers and limits to show, and add it straight to your home screen.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    PlateButton("Create custom widget", onCreateWidget, Modifier.fillMaxWidth(), style = PlateStyle.OUTLINE)
+                }
+            }
+        }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             item {
-                Arrive(4) {
+                Arrive(5) {
                     Section(title = "Quick Settings") {
                         Text(
                             "A tile with the limit closest to running out. Tap it to re-read.",
@@ -209,7 +222,7 @@ private fun SettingsBody(settings: AppSettings, vm: SettingsViewModel, modifier:
         }
 
         item {
-            Arrive(5) {
+            Arrive(6) {
                 Section(title = "Your data") {
                     PlateButton("Delete usage and sign-ins", { confirm = "history" }, Modifier.fillMaxWidth(), style = PlateStyle.OUTLINE)
                 }

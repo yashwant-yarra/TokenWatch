@@ -3,9 +3,12 @@
 const fs = require("fs");
 const kt = fs.readFileSync(process.argv[2], "utf8");
 const tpl = kt.split("private fun extractionScript(")[1].split(') = """')[1].split('""".trimIndent()')[0];
+// The shared reset parser, inlined the way Kotlin interpolates $RESET_INSTANT.
+const resetInstantJs = kt.match(/val RESET_INSTANT = """([\s\S]*?)"""/)[1].trim();
 // Fills the Kotlin string templates the way Kotlin would: "\\b" in Kotlin source is \b in JS.
 const fill = (e, value) => value ? e.replace(/\\\\/g, "\\").replace(/\$it/g, value) : "null";
 const script = (sel, pat, plan, headingPlan, account) => tpl
+  .replace(/\$RESET_INSTANT/g, () => resetInstantJs)
   .replace(/\$\{accountScript \?: "null"\}/, () => account || "null")
   .replace(/\$\{planPattern\?\.let \{ "(.*)" \} \?: "null"\}/, (_, e) => fill(e, plan))
   .replace(/\$\{headingPlanPattern\?\.let \{ "(.*)" \} \?: "null"\}/, (_, e) => fill(e, headingPlan))
@@ -152,6 +155,30 @@ if (require.main === module) {
   // Signed out, GitHub serves a 404 at the usage address with an empty user-login.
   global.document = { querySelectorAll: s => all(el("body", el("div", "Didn't find anything here! Need to sign in?")), s), ...login("") };
   assert.equal(eval(copilotScript), signedOut, "an empty user-login reads as signed out");
+  // Grok (grok.com Settings → Usage, 2026-11; wording UNVERIFIED): one weekly pool as a bar, its reset, then a
+  // per-product breakdown whose own percents must not be read as the pool's.
+  const grokScript = kt.match(/val GROK_SCRIPT = """([\s\S]*?)"""/)[1]
+    .replace(/\$RESET_INSTANT/g, () => resetInstantJs).replace(/\$SIGNED_OUT/g, signedOut);
+  const signInLink = present => ({ querySelector: q => present && q.includes("accounts.x.ai/sign-in") ? {} : null });
+  const grok = (page, signIn = false) => { global.document = { querySelectorAll: s => all(page, s), ...signInLink(signIn) }; return eval(grokScript); };
+  const usagePanel = (...lines) => el("body", el("div", el("div", "Settings", "Account", "Usage", "Billing"),
+    el("section", el("div", "Weekly SuperGrok Limit", ...lines), el("div", "Chat", "30%", "Imagine", "8%", "Build", "4%"))));
+  const gk = JSON.parse(grok(usagePanel("42% used", "Resets in 3d 4h")));
+  console.log(JSON.stringify(gk));
+  assert.equal(gk.windows.length, 1);
+  assert.equal(gk.windows[0].windowType, "WEEKLY");
+  assert.equal(gk.windows[0].percent, 42);
+  assert.equal(gk.windows[0].percentMeaning, "USED");
+  assert.ok(Math.abs(Date.parse(gk.windows[0].resetsAt) - (now + (3 * 24 + 4) * 3600000)) < 5000, "\"in 3d 4h\" is read");
+  // A bare percent is the usage bar, so it's used; "left" or "remaining" flips it.
+  assert.equal(JSON.parse(grok(usagePanel("42%", "Resets in 2 days"))).windows[0].percentMeaning, "USED");
+  assert.equal(JSON.parse(grok(usagePanel("58% remaining", "Resets in 2 days"))).windows[0].percentMeaning, "REMAINING");
+  // An absolute reset with a time is read whole, not cut short at the date.
+  const gd = JSON.parse(grok(usagePanel("10% used", "Resets Dec 3, 2026 at 5:00 PM")));
+  assert.equal(new Date(gd.windows[0].resetsAt).getHours(), 17, "reset keeps its time of day: " + gd.windows[0].resetsAt);
+  // Still loading gives no reading; grok.com's signed-out home (sign-in links, no usage) reads as signed out.
+  assert.equal(grok(el("body", el("div", "Loading"))), null);
+  assert.equal(grok(el("body", el("div", "What do you want to know?", "Sign in", "Sign up")), true), signedOut);
   // Claude: the address comes from the page's own account data, which loads asynchronously. The first
   // poll starts the lookup and holds the reading back; the next poll reports it with the address.
   (async () => {

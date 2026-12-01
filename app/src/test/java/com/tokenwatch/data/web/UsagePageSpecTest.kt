@@ -66,6 +66,24 @@ class UsagePageSpecTest {
     }
 
     @Test
+    fun `Grok allows xAI, X, Google and Apple sign-in`() {
+        val spec = UsagePageSpec.forProvider(AiProvider.GROK)
+        assertTrue(spec.allows(spec.url))
+        assertTrue(spec.allows("https://accounts.x.ai/sign-in?redirect=grok-com"))
+        assertTrue(spec.allows("https://x.com/i/oauth2/authorize"))
+        assertTrue(spec.allows("https://appleid.apple.com/auth/authorize"))
+        assertTrue(spec.allows("https://accounts.google.com/o/oauth2/v2/auth"))
+        assertFalse(spec.allows("https://grok.com.example.com/"))
+        assertFalse(spec.allows("https://notx.ai/"))
+    }
+
+    @Test
+    fun `only Grok's usage page is the site's home page`() {
+        assertTrue(UsagePageSpec.forProvider(AiProvider.GROK).usageIsHomePage)
+        (AiProvider.entries - AiProvider.GROK).forEach { assertFalse(it.name, UsagePageSpec.forProvider(it).usageIsHomePage) }
+    }
+
+    @Test
     fun `only Gemini keeps its own cookie store`() {
         assertEquals("gemini", UsagePageSpec.forProvider(AiProvider.GEMINI).webProfile)
         assertEquals(null, UsagePageSpec.forProvider(AiProvider.CLAUDE).webProfile)

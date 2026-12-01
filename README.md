@@ -1,10 +1,10 @@
 # TokenWatch
 
 Kotlin, Jetpack Compose, Material 3, MVVM, Hilt, Room, DataStore, Navigation Compose.
-Private Android app that reads subscription quota from the signed-in Claude, Codex, Gemini, and
-GitHub Copilot usage pages. Extracted percentages and reset times stay on-device in Room.
+Private Android app that reads subscription quota from the signed-in Claude, Codex, Gemini,
+GitHub Copilot, and Grok usage pages. Extracted percentages and reset times stay on-device in Room.
 
-Current version: **1.3.0**. Signed APKs and release notes are on the
+Current version: **1.4.0**. Signed APKs and release notes are on the
 [releases page](https://github.com/yashwant-yarra/TokenWatch/releases).
 
 ## Run
@@ -35,6 +35,9 @@ connection shows as expired with a Reconnect button. Provider markup changes may
 - **Home-screen widgets**: "Current session", "Weekly & monthly", and "Session & weekly" (one row,
   resizable in width: session as the glass, weekly as a bar under it). Widgets draw your alert line
   and turn red past it.
+- **Custom widget**: Settings → Home screen widgets → Create custom widget. Pick Session, Weekly or
+  Both and which providers to show, check the live preview, and tap "Add to home screen". Each placed
+  widget keeps its own picks; one added from the launcher's widget list shows every provider.
 - **Quick settings tile** showing the window closest to empty; tap it to re-read every connected provider.
 
 ## Structure
