@@ -14,6 +14,7 @@ enum class AiProvider(val displayName: String) {
     CODEX("Codex"),
     GEMINI("Gemini"),
     COPILOT("Copilot"),
+    GROK("Grok"),
 }
 
 /** How real the data behind an integration is. Shown to the user on every provider. */

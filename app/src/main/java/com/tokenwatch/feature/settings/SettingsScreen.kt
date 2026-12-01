@@ -58,7 +58,11 @@ import com.tokenwatch.core.ui.components.ScaleSlider
 import com.tokenwatch.core.ui.components.Section
 import com.tokenwatch.core.ui.components.TopLevelBar
 import com.tokenwatch.core.ui.components.rememberHaptics
+import com.tokenwatch.domain.model.AiProvider
 import com.tokenwatch.domain.model.AppSettings
+import com.tokenwatch.feature.widget.CustomWidgetConfig
+import com.tokenwatch.feature.widget.CustomWidgets
+import com.tokenwatch.feature.widget.WidgetKind
 import com.tokenwatch.feature.tile.UsageTile
 import com.tokenwatch.domain.model.ThemeMode
 
@@ -210,6 +214,12 @@ private fun SettingsBody(settings: AppSettings, vm: SettingsViewModel, modifier:
 
         item {
             Arrive(5) {
+                Section(title = "Custom widget") { CustomWidgetBuilder() }
+            }
+        }
+
+        item {
+            Arrive(6) {
                 Section(title = "Your data") {
                     PlateButton("Delete usage and sign-ins", { confirm = "history" }, Modifier.fillMaxWidth(), style = PlateStyle.OUTLINE)
                 }
@@ -266,6 +276,47 @@ private fun BatteryOptimizationHint() {
         Modifier.fillMaxWidth(),
         style = PlateStyle.OUTLINE,
     )
+}
+
+/** Picks a style and providers, then asks the launcher to place a widget with them. */
+@Composable
+private fun CustomWidgetBuilder() {
+    val context = LocalContext.current
+    if (!remember { CustomWidgets.canPin(context) }) {
+        InfoNote("This home screen can't place widgets from an app. Add TokenWatch's Custom widget from its widget list instead.")
+        return
+    }
+    var kind by rememberSaveable { mutableStateOf(WidgetKind.COMBINED) }
+    var providers by rememberSaveable { mutableStateOf(AiProvider.entries.toList()) }
+    val config = CustomWidgetConfig(kind, providers)
+    LabeledGroup("Style") {
+        ScaleSelector(WidgetKind.entries, kind, { styleLabel(it) }, { kind = it })
+    }
+    AiProvider.entries.forEach { provider ->
+        val included = provider in providers
+        ToggleRow(
+            provider.displayName,
+            when {
+                !included -> "Not shown"
+                provider !in kind.providers -> "No session window, so not shown in this style"
+                else -> "Shown"
+            },
+            included,
+        ) { on -> providers = AiProvider.entries.filter { if (it == provider) on else it in providers } }
+    }
+    PlateButton(
+        "Add widget",
+        { CustomWidgets.requestPin(context, config) },
+        Modifier.fillMaxWidth(),
+        style = PlateStyle.OUTLINE,
+        enabled = config.shown.isNotEmpty(),
+    )
+}
+
+private fun styleLabel(kind: WidgetKind) = when (kind) {
+    WidgetKind.SESSION -> "Session"
+    WidgetKind.WEEKLY -> "Weekly"
+    WidgetKind.COMBINED -> "Both"
 }
 
 /** A small label with its control directly under it, so the pair reads as one setting. */

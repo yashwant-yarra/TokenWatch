@@ -8,7 +8,7 @@ android
 
 ## Users
 
-Primarily the developer themselves: one person paying for AI coding/chat subscriptions (Claude, Codex, Gemini) who wants to know, at a glance, how much of each plan's session and weekly limit is left and when it resets. Strangers are a secondary audience; personal daily use comes first.
+Primarily the developer themselves: one person paying for AI coding/chat subscriptions (Claude, Codex, Gemini, Copilot, Grok) who wants to know, at a glance, how much of each plan's session and weekly limit is left and when it resets. Strangers are a secondary audience; personal daily use comes first.
 
 ## Product Purpose
 
@@ -27,7 +27,7 @@ It reads the numbers each provider shows its own signed-in user, on-device, inst
 
 ## Capabilities and Constraints
 
-- Screens: Usage dashboard, provider detail, Accounts (connect, manage, sign out), Settings (background refresh, alert thresholds), the sign-in web view, and two home-screen widgets (session and weekly).
+- Screens: Usage dashboard, provider detail, Accounts (connect, manage, sign out), Settings (background refresh, alert thresholds), the sign-in web view, and home-screen widgets (session, weekly, session & weekly, and a custom one built in Settings).
 - Stack: Kotlin, Jetpack Compose, Material 3, Hilt, Room, DataStore, Navigation Compose; minSdk 26, targetSdk 36.
 - Quota windows are a list from the provider, not fixed 5-hour/weekly fields; some providers have no reset time until a session starts.
 - Every usage field is nullable.
@@ -39,7 +39,7 @@ It reads the numbers each provider shows its own signed-in user, on-device, inst
 - Name: TokenWatch.
 - Playful and premium (user requirement, 2026-10-19): the app should feel delightful to touch and expensive to look at.
 - No stock Android or Material elements anywhere the user can see (user requirement, 2026-10-19): controls, bars, dialogs, icons, press feedback, transitions, widgets and the launcher icon are all drawn in the app's own world. Material may stay only as invisible plumbing (theme tokens, layout, gesture handling); system Back, accessibility roles and 48dp touch targets are kept.
-- Provider marks for Claude, Codex (OpenAI) and Gemini are used to identify providers (`res/drawable/ic_provider_*.xml`); the OpenAI mark is monochrome and follows the text color.
+- Provider marks for Claude, Codex (OpenAI), Gemini and Copilot are used to identify providers (`res/drawable/ic_provider_*.xml`); the OpenAI and Copilot marks are monochrome and follow the text color. Grok has a plain "G" placeholder (Simple Icons has no Grok mark), also monochrome.
 
 ## Evidence on Hand
 

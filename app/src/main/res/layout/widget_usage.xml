@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Shared by the session, weekly and combined widgets. Glasses are bitmaps drawn in UsageWidgets. -->
+<!-- Shared by every widget. Glasses are bitmaps drawn in UsageWidgets, which hides the columns past the glass count. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -14,21 +14,24 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal">
 
-        <LinearLayout style="@style/WidgetMeterColumn">
+        <LinearLayout android:id="@+id/meter_column_0" style="@style/WidgetMeterColumn">
             <ImageView android:id="@+id/meter_0" style="@style/WidgetMeter" />
         </LinearLayout>
 
-        <LinearLayout style="@style/WidgetMeterColumn">
+        <LinearLayout android:id="@+id/meter_column_1" style="@style/WidgetMeterColumn">
             <ImageView android:id="@+id/meter_1" style="@style/WidgetMeter" />
         </LinearLayout>
 
-        <LinearLayout style="@style/WidgetMeterColumn">
+        <LinearLayout android:id="@+id/meter_column_2" style="@style/WidgetMeterColumn">
             <ImageView android:id="@+id/meter_2" style="@style/WidgetMeter" />
         </LinearLayout>
 
-        <!-- Copilot: weekly widget only; the session widget hides this column. -->
         <LinearLayout android:id="@+id/meter_column_3" style="@style/WidgetMeterColumn">
             <ImageView android:id="@+id/meter_3" style="@style/WidgetMeter" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/meter_column_4" style="@style/WidgetMeterColumn">
+            <ImageView android:id="@+id/meter_4" style="@style/WidgetMeter" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

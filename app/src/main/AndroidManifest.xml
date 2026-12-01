@@ -76,5 +76,18 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_combined_info" />
         </receiver>
+
+        <!-- Placed from Settings (the pin callback carries its config) or from the launcher's list (default config). -->
+        <receiver
+            android:name=".feature.widget.CustomWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_custom_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_custom_info" />
+        </receiver>
     </application>
 </manifest>
