@@ -3,9 +3,12 @@
 const fs = require("fs");
 const kt = fs.readFileSync(process.argv[2], "utf8");
 const tpl = kt.split("private fun extractionScript(")[1].split(') = """')[1].split('""".trimIndent()')[0];
+// The shared reset parsing (clean, resetInstant, resetFrom) that the readers include as $RESET_INSTANT.
+const resetJs = kt.match(/val RESET_INSTANT = """([\s\S]*?)"""/)[1];
 // Fills the Kotlin string templates the way Kotlin would: "\\b" in Kotlin source is \b in JS.
 const fill = (e, value) => value ? e.replace(/\\\\/g, "\\").replace(/\$it/g, value) : "null";
 const script = (sel, pat, plan, headingPlan, account) => tpl
+  .replace(/\$RESET_INSTANT/, () => resetJs)
   .replace(/\$\{accountScript \?: "null"\}/, () => account || "null")
   .replace(/\$\{planPattern\?\.let \{ "(.*)" \} \?: "null"\}/, (_, e) => fill(e, plan))
   .replace(/\$\{headingPlanPattern\?\.let \{ "(.*)" \} \?: "null"\}/, (_, e) => fill(e, headingPlan))
@@ -152,6 +155,23 @@ if (require.main === module) {
   // Signed out, GitHub serves a 404 at the usage address with an empty user-login.
   global.document = { querySelectorAll: s => all(el("body", el("div", "Didn't find anything here! Need to sign in?")), s), ...login("") };
   assert.equal(eval(copilotScript), signedOut, "an empty user-login reads as signed out");
+  // Grok (grok.com Settings > Usage): UNVERIFIED wording, an invented page with a weekly pool and a reset.
+  const grokScript = kt.match(/val GROK_SCRIPT = """([\s\S]*?)"""/)[1].replace(/\$SIGNED_OUT/g, signedOut).replace(/\$RESET_INSTANT/, () => resetJs);
+  const grok = (page, signInLink = false) => {
+    global.document = { querySelectorAll: s => all(page, s), querySelector: q => (signInLink && q.includes("accounts.x.ai") ? {} : null) };
+    return eval(grokScript);
+  };
+  const gk = JSON.parse(grok(el("body", el("div", el("section", el("div", "Usage"), el("div", "Weekly usage", "35% used", "Resets in 2 days 3 hours")), el("div", "Upgrade")))));
+  console.log(JSON.stringify(gk));
+  assert.equal(gk.planName, null);
+  assert.equal(gk.windows.length, 1);
+  assert.equal(gk.windows[0].percent, 35);
+  assert.equal(gk.windows[0].percentMeaning, "USED");
+  assert.equal(gk.windows[0].windowType, "WEEKLY");
+  assert.ok(Math.abs(Date.parse(gk.windows[0].resetsAt) - (now + (2 * 24 + 3) * 3600000)) < 5000);
+  assert.equal(JSON.parse(grok(el("body", el("div", "Weekly limit", "80% remaining", "Resets Mon 9:00 AM")))).windows[0].percentMeaning, "REMAINING");
+  assert.equal(grok(el("body", el("div", "Ask Grok anything"))), null, "no usage block gives no reading");
+  assert.equal(grok(el("body", el("div", "Ask Grok anything")), true), signedOut, "an accounts.x.ai sign-in link reads as signed out");
   // Claude: the address comes from the page's own account data, which loads asynchronously. The first
   // poll starts the lookup and holds the reading back; the next poll reports it with the address.
   (async () => {

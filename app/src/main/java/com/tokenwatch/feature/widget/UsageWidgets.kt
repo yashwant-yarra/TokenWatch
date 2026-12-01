@@ -31,6 +31,7 @@ import com.tokenwatch.core.ui.components.isPastLine
 import com.tokenwatch.core.ui.theme.ProviderColors
 import com.tokenwatch.core.util.Format
 import com.tokenwatch.domain.model.AiProvider
+import com.tokenwatch.domain.model.AppSettings
 import com.tokenwatch.domain.model.ProviderSnapshot
 import com.tokenwatch.domain.model.QuotaWindowType
 import com.tokenwatch.domain.repository.SettingsRepository
@@ -44,8 +45,12 @@ import kotlinx.coroutines.launch
 
 /** Long windows (weekly or monthly) share a widget, grouped the way alert limits are. */
 enum class WidgetKind(val title: String, val includes: (QuotaWindowType) -> Boolean, val providers: List<AiProvider>) {
-    // Copilot has no session window, so it would always be an empty glass here.
-    SESSION("Current session", { it == QuotaWindowType.ROLLING_HOURS || it == QuotaWindowType.DAILY }, AiProvider.entries - AiProvider.COPILOT),
+    // Copilot and Grok have no session window, so they would always be empty glasses here.
+    SESSION(
+        "Current session",
+        { it == QuotaWindowType.ROLLING_HOURS || it == QuotaWindowType.DAILY },
+        AiProvider.entries - AiProvider.COPILOT - AiProvider.GROK,
+    ),
     WEEKLY("Weekly", { it.usesWeeklyLimit }, AiProvider.entries),
     // Session as the glass and weekly as a bar; see combinedMeters.
     COMBINED("Current session", SESSION.includes, AiProvider.entries),
@@ -68,8 +73,13 @@ data class WidgetMeter(
 }
 
 /** One meter per provider, always in the same order, so glasses never swap places. */
-fun widgetMeters(snapshots: List<ProviderSnapshot>, kind: WidgetKind, limits: AlertLimits? = null): List<WidgetMeter> =
-    kind.providers.map { provider ->
+fun widgetMeters(
+    snapshots: List<ProviderSnapshot>,
+    kind: WidgetKind,
+    limits: AlertLimits? = null,
+    providers: List<AiProvider> = kind.providers,
+): List<WidgetMeter> =
+    providers.map { provider ->
         val snapshot = snapshots.firstOrNull { it.provider == provider }?.takeIf { it.isActive }
         val window = snapshot?.quotaWindows?.firstOrNull { kind.includes(it.windowType) }
         WidgetMeter(provider, window?.usedPercent, window?.label, window?.let { limits?.forWindow(it) }, window?.isPastLine(limits) == true)
@@ -79,28 +89,52 @@ fun widgetMeters(snapshots: List<ProviderSnapshot>, kind: WidgetKind, limits: Al
  * The combined widget's (glass, bar) per provider: the session window as the glass and the weekly one as
  * the bar. A provider without a session window (Copilot's monthly credits) shows its long window in both.
  */
-fun combinedMeters(snapshots: List<ProviderSnapshot>, limits: AlertLimits? = null): List<Pair<WidgetMeter, WidgetMeter>> =
-    widgetMeters(snapshots, WidgetKind.COMBINED, limits).zip(widgetMeters(snapshots, WidgetKind.WEEKLY, limits)) { session, weekly ->
+fun combinedMeters(
+    snapshots: List<ProviderSnapshot>,
+    limits: AlertLimits? = null,
+    providers: List<AiProvider> = WidgetKind.COMBINED.providers,
+): List<Pair<WidgetMeter, WidgetMeter>> =
+    widgetMeters(snapshots, WidgetKind.COMBINED, limits, providers).zip(widgetMeters(snapshots, WidgetKind.WEEKLY, limits, providers)) { session, weekly ->
         (if (session.windowLabel != null) session else weekly) to weekly
     }
 
 object UsageWidgets {
-    private val meterIds = listOf(R.id.meter_0, R.id.meter_1, R.id.meter_2, R.id.meter_3)
+    private val meterIds = listOf(R.id.meter_0, R.id.meter_1, R.id.meter_2, R.id.meter_3, R.id.meter_4)
+    private val columnIds = listOf(R.id.meter_column_0, R.id.meter_column_1, R.id.meter_column_2, R.id.meter_column_3, R.id.meter_column_4)
 
-    /** Redraws every placed widget of every kind. Called whenever cached usage or the alert limits change. */
-    fun updateAll(context: Context, snapshots: List<ProviderSnapshot>, limits: AlertLimits?) {
+    /** The built-in widgets; the custom one takes its kind from each widget's saved config. */
+    private val fixed = mapOf(
+        SessionWidgetReceiver::class.java to WidgetKind.SESSION,
+        WeeklyWidgetReceiver::class.java to WidgetKind.WEEKLY,
+        CombinedWidgetReceiver::class.java to WidgetKind.COMBINED,
+    )
+
+    /** Redraws every placed widget of every kind. Called whenever cached usage, alert limits or custom widgets change. */
+    fun updateAll(context: Context, snapshots: List<ProviderSnapshot>, settings: AppSettings) {
         val manager = AppWidgetManager.getInstance(context)
-        WidgetKind.entries.forEach { kind ->
-            val ids = manager.getAppWidgetIds(ComponentName(context, receiverFor(kind)))
-            if (ids.isNotEmpty()) manager.updateAppWidget(ids, render(context, kind, snapshots, limits))
+        (fixed.keys + CustomWidgetReceiver::class.java).forEach { receiver ->
+            draw(context, manager, receiver, manager.getAppWidgetIds(ComponentName(context, receiver)), snapshots, settings)
         }
     }
 
-    fun render(context: Context, kind: WidgetKind, snapshots: List<ProviderSnapshot>, limits: AlertLimits?): RemoteViews {
+    fun draw(context: Context, manager: AppWidgetManager, receiver: Class<*>, ids: IntArray, snapshots: List<ProviderSnapshot>, settings: AppSettings) {
+        val limits = settings.alertLimits()
+        ids.forEach { id ->
+            val config = fixed[receiver]?.let(CustomWidgetConfig::of) ?: CustomWidgetConfig.decode(settings.customWidgets[id])
+            manager.updateAppWidget(id, render(context, config, snapshots, limits))
+        }
+    }
+
+    fun render(context: Context, config: CustomWidgetConfig, snapshots: List<ProviderSnapshot>, limits: AlertLimits?): RemoteViews {
         val isDark = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         val views = RemoteViews(context.packageName, R.layout.widget_usage)
-        val meters = if (kind == WidgetKind.COMBINED) combinedMeters(snapshots, limits) else widgetMeters(snapshots, kind, limits).map { it to null }
-        views.setViewVisibility(R.id.meter_column_3, if (meters.size > 3) View.VISIBLE else View.GONE)
+        val kind = config.kind
+        val meters = if (kind == WidgetKind.COMBINED) {
+            combinedMeters(snapshots, limits, config.shown)
+        } else {
+            widgetMeters(snapshots, kind, limits, config.shown).map { it to null }
+        }
+        columnIds.forEachIndexed { i, column -> views.setViewVisibility(column, if (i < meters.size) View.VISIBLE else View.GONE) }
         meters.forEachIndexed { i, (meter, bar) ->
             views.setImageViewBitmap(meterIds[i], glass(context, meter, isDark, bar))
             views.setContentDescription(
@@ -154,9 +188,9 @@ object UsageWidgets {
         val android = bitmap.asAndroidBitmap()
         val draw = Canvas(android)
         val x = 28 * density
-        // Provider mark above the numeral. The OpenAI and Copilot marks are monochrome, so they follow the text color.
+        // Provider mark above the numeral. The OpenAI, Copilot and Grok marks are monochrome, so they follow the text color.
         val logo = context.getDrawable(logoFor(meter.provider))!!.mutate()
-        if (meter.provider == AiProvider.CODEX || meter.provider == AiProvider.COPILOT) logo.setTint(context.getColor(R.color.widget_text))
+        if (meter.provider in setOf(AiProvider.CODEX, AiProvider.COPILOT, AiProvider.GROK)) logo.setTint(context.getColor(R.color.widget_text))
         logo.setBounds(x.toInt(), (4 * density).toInt(), (x + 13 * density).toInt(), (17 * density).toInt())
         logo.draw(draw)
         val engraved = ResourcesCompat.getFont(context, R.font.barlow_condensed_semibold)
@@ -202,17 +236,12 @@ object UsageWidgets {
         AiProvider.CODEX -> R.drawable.ic_provider_codex
         AiProvider.GEMINI -> R.drawable.ic_provider_gemini
         AiProvider.COPILOT -> R.drawable.ic_provider_copilot
-    }
-
-    private fun receiverFor(kind: WidgetKind) = when (kind) {
-        WidgetKind.SESSION -> SessionWidgetReceiver::class.java
-        WidgetKind.WEEKLY -> WeeklyWidgetReceiver::class.java
-        WidgetKind.COMBINED -> CombinedWidgetReceiver::class.java
+        AiProvider.GROK -> R.drawable.ic_provider_grok
     }
 }
 
 /** Draws a newly placed widget from the cache; later changes arrive through [UsageWidgets.updateAll]. */
-abstract class UsageWidgetReceiver(private val kind: WidgetKind) : AppWidgetProvider() {
+abstract class UsageWidgetReceiver : AppWidgetProvider() {
     @Inject lateinit var repository: UsageRepository
     @Inject lateinit var settingsRepository: SettingsRepository
 
@@ -220,8 +249,7 @@ abstract class UsageWidgetReceiver(private val kind: WidgetKind) : AppWidgetProv
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                val limits = settingsRepository.settings.first().alertLimits()
-                manager.updateAppWidget(ids, UsageWidgets.render(context, kind, repository.snapshots.first(), limits))
+                UsageWidgets.draw(context, manager, javaClass, ids, repository.snapshots.first(), settingsRepository.settings.first())
             } finally {
                 pending.finish()
             }
@@ -230,10 +258,10 @@ abstract class UsageWidgetReceiver(private val kind: WidgetKind) : AppWidgetProv
 }
 
 @AndroidEntryPoint
-class SessionWidgetReceiver : UsageWidgetReceiver(WidgetKind.SESSION)
+class SessionWidgetReceiver : UsageWidgetReceiver()
 
 @AndroidEntryPoint
-class WeeklyWidgetReceiver : UsageWidgetReceiver(WidgetKind.WEEKLY)
+class WeeklyWidgetReceiver : UsageWidgetReceiver()
 
 @AndroidEntryPoint
-class CombinedWidgetReceiver : UsageWidgetReceiver(WidgetKind.COMBINED)
+class CombinedWidgetReceiver : UsageWidgetReceiver()

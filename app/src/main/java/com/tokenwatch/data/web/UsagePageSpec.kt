@@ -12,7 +12,7 @@ data class UsagePageSpec(
 ) {
     /**
      * Cookie domains holding this provider's own sign-in. Shared Google and Apple sign-in is left
-     * out so signing out of one provider doesn't sign you out of the others; Gemini's own sign-in
+     * out so signing out of one provider doesn't sign you out of the others (X too, for Grok); Gemini's own sign-in
      * is the Google account, so it does include google.com.
      */
     val sessionDomains: Set<String> = when (provider) {
@@ -20,6 +20,7 @@ data class UsagePageSpec(
         AiProvider.CODEX -> setOf("chatgpt.com", "openai.com")
         AiProvider.GEMINI -> setOf("gemini.google.com", "google.com")
         AiProvider.COPILOT -> setOf("github.com")
+        AiProvider.GROK -> setOf("grok.com", "x.ai")
     }
 
     /**
@@ -104,6 +105,15 @@ data class UsagePageSpec(
                 setOf("github.com", "appleid.apple.com") + GOOGLE_SIGN_IN,
                 COPILOT_SCRIPT,
             )
+            AiProvider.GROK -> UsagePageSpec(
+                provider,
+                // UNVERIFIED: xAI documents grok.com/?_s=billing for this Settings panel; the usage tab's address is inferred
+                // from it. The panel opens over the home page, so the reader itself reports signed out (see GROK_SCRIPT).
+                "https://grok.com/?_s=usage",
+                // Sign-in runs on accounts.x.ai and offers X, Google and Apple.
+                setOf("grok.com", "x.ai", "x.com", "appleid.apple.com") + GOOGLE_SIGN_IN,
+                GROK_SCRIPT,
+            )
         }
 
         // Account readers: a JS expression giving the signed-in email the page itself holds, or null.
@@ -175,14 +185,9 @@ data class UsagePageSpec(
             })()
         """.trimIndent()
 
-        private fun extractionScript(
-            selector: String,
-            labelPattern: String,
-            planPattern: String? = null,
-            headingPlanPattern: String? = null,
-            accountScript: String? = null,
-        ) = """
-            (() => {
+        // Shared by the readers: clean(), resetInstant() for one "Resets ..." phrase, and resetFrom() for the first
+        // such phrase in a block of text. Declared above GROK_SCRIPT, which uses it: companion vals initialize in order.
+        private val RESET_INSTANT = """
               const clean = value => (value || "").replace(/\s+/g, " ").trim();
               const resetInstant = value => {
                 const text = clean(value).replace(/^resets?\s+/i, "");
@@ -217,6 +222,41 @@ data class UsagePageSpec(
                 } else if (result <= now) result.setDate(result.getDate() + 1);
                 return result.toISOString();
               };
+              const resetFrom = text => resetInstant(text.match(/resets?\s+(?:in\s+(?=\d)(?:\d+\s*d(?:ays?)?\s*)?(?:\d+\s*h(?:r|ours?)?\s*)?(?:\d+\s*m(?:in(?:utes?)?)?)?|(?:at\s+)?\d{1,2}:\d{2}\s*(?:AM|PM)|(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat)[a-z]*\s+\d{1,2}:\d{2}\s*(?:AM|PM)|[A-Z][a-z]{2}\s+\d{1,2}(?:,\s*\d{4})?\s+(?:at\s+)?\d{1,2}:\d{2}\s*(?:AM|PM))/i)?.[0] || "");
+        """
+
+        // UNVERIFIED wording (no signed-in page seen): the smallest block with "weekly", a percent and a reset. A bare
+        // percent is read as used; "left" or "remaining" as what's left. No plan name: better none than a wrong one.
+        // The usage panel opens over the home page, so signed out is read from the page: accounts.x.ai sign-in links.
+        private val GROK_SCRIPT = """
+            (() => {
+              if (document.querySelector('a[href*="accounts.x.ai/sign-in"], a[href*="accounts.x.ai/sign-up"]')) return "$SIGNED_OUT";
+              $RESET_INSTANT
+              const block = [...document.querySelectorAll("div, section")].map(node => clean(node.innerText))
+                .filter(text => /weekly/i.test(text) && /\d+(?:\.\d+)?\s*%/.test(text) && /resets?/i.test(text))
+                .sort((a, b) => a.length - b.length)[0];
+              const percent = block?.match(/(\d+(?:\.\d+)?)\s*%\s*(used|left|remaining)?/i);
+              if (!percent) return null;
+              return JSON.stringify({schemaVersion: 1, planName: null, accountLabel: null, windows: [{
+                windowId: "weekly",
+                label: "Weekly",
+                windowType: "WEEKLY",
+                percent: Math.min(100, Number(percent[1])),
+                percentMeaning: /left|remaining/i.test(percent[2] || "") ? "REMAINING" : "USED",
+                resetsAt: resetFrom(block)
+              }]});
+            })()
+        """.trimIndent()
+
+        private fun extractionScript(
+            selector: String,
+            labelPattern: String,
+            planPattern: String? = null,
+            headingPlanPattern: String? = null,
+            accountScript: String? = null,
+        ) = """
+            (() => {
+              $RESET_INSTANT
               const candidates = [...document.querySelectorAll("$selector")]
                 .filter(node => /$labelPattern/i.test(clean(node.innerText)))
                 .map(node => {
@@ -242,14 +282,13 @@ data class UsagePageSpec(
                 return labels.map((match, i) => ({label: match[0], text: block.text.slice(match.index + match[0].length, labels[i + 1]?.index ?? block.text.length)}));
               }).map(({label, text}) => {
                 const percent = text.match(/(\d+(?:\.\d+)?)\s*%\s*(used|remaining|left)/i);
-                const resetText = text.match(/resets?\s+(?:in\s+(?=\d)(?:\d+\s*d(?:ays?)?\s*)?(?:\d+\s*h(?:r|ours?)?\s*)?(?:\d+\s*m(?:in(?:utes?)?)?)?|(?:at\s+)?\d{1,2}:\d{2}\s*(?:AM|PM)|(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat)[a-z]*\s+\d{1,2}:\d{2}\s*(?:AM|PM)|[A-Z][a-z]{2}\s+\d{1,2}(?:,\s*\d{4})?\s+(?:at\s+)?\d{1,2}:\d{2}\s*(?:AM|PM))/i)?.[0] || "";
                 return {
                   windowId: label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_${'$'}/g, ""),
                   label: /week/i.test(label) ? "Weekly" : "Current session",
                   windowType: /week/i.test(label) ? "WEEKLY" : "ROLLING_HOURS",
                   percent: percent ? Number(percent[1]) : null,
                   percentMeaning: percent && !/used/i.test(percent[2]) ? "REMAINING" : "USED",
-                  resetsAt: resetInstant(resetText)
+                  resetsAt: resetFrom(text)
                 };
               }).filter(window => window.percent !== null);
               const uniqueWindows = windows.filter((window, i) => windows.findIndex(other => other.windowId === window.windowId) === i);

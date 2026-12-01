@@ -34,6 +34,10 @@ class SettingsRepositoryImpl @Inject constructor(
                 sessionAlertPercent = p[SESSION_ALERT] ?: defaults.sessionAlertPercent,
                 weeklyAlertPercent = p[WEEKLY_ALERT] ?: defaults.weeklyAlertPercent,
                 resetAlertsEnabled = p[RESET_ALERTS] ?: defaults.resetAlertsEnabled,
+                customWidgets = p.asMap().mapNotNull { (key, value) ->
+                    key.name.removePrefix(CUSTOM_WIDGET_PREFIX).takeIf { key.name.startsWith(CUSTOM_WIDGET_PREFIX) }
+                        ?.toIntOrNull()?.let { id -> (value as? String)?.let { id to it } }
+                }.toMap(),
             )
         }
 
@@ -48,6 +52,11 @@ class SettingsRepositoryImpl @Inject constructor(
     override suspend fun setWeeklyAlertPercent(percent: Int) = set(WEEKLY_ALERT, percent)
 
     override suspend fun setResetAlertsEnabled(enabled: Boolean) = set(RESET_ALERTS, enabled)
+
+    override suspend fun setCustomWidget(id: Int, config: String?) {
+        val key = stringPreferencesKey(CUSTOM_WIDGET_PREFIX + id)
+        dataStore.edit { if (config == null) it.remove(key) else it[key] = config }
+    }
 
     private suspend fun <T> set(key: Preferences.Key<T>, value: T) {
         dataStore.edit { it[key] = value }
@@ -64,5 +73,6 @@ class SettingsRepositoryImpl @Inject constructor(
         val SESSION_ALERT = intPreferencesKey("session_alert_percent")
         val WEEKLY_ALERT = intPreferencesKey("weekly_alert_percent")
         val RESET_ALERTS = booleanPreferencesKey("reset_alerts")
+        const val CUSTOM_WIDGET_PREFIX = "custom_widget_"
     }
 }

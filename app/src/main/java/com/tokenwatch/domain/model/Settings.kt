@@ -13,4 +13,6 @@ data class AppSettings(
     val weeklyAlertPercent: Int = 80,
     /** Notify once a session or weekly window has reset, confirmed by re-reading the page. */
     val resetAlertsEnabled: Boolean = false,
+    /** Custom home-screen widgets by widget id, each as "STYLE|PROVIDER,PROVIDER" (see CustomWidgetConfig). */
+    val customWidgets: Map<Int, String> = emptyMap(),
 )

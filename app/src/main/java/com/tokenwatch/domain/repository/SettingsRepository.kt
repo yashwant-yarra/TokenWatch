@@ -18,4 +18,7 @@ interface SettingsRepository {
     suspend fun setWeeklyAlertPercent(percent: Int)
 
     suspend fun setResetAlertsEnabled(enabled: Boolean)
+
+    /** Saves a custom widget's config under its widget id; null forgets it (the widget was removed). */
+    suspend fun setCustomWidget(id: Int, config: String?)
 }

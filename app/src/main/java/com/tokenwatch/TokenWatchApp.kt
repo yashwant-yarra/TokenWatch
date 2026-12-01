@@ -14,7 +14,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 
 @HiltAndroidApp
@@ -25,12 +24,14 @@ class TokenWatchApp : Application() {
     override fun onCreate() {
         super.onCreate()
         // Every usage write (sign-in, pull to refresh, background refresh) lands in Room, so one observer keeps widgets current.
-        // Widgets draw the alert limits too, so a change in Settings redraws them.
+        // Widgets draw the alert limits and custom widgets their saved config, so a change to either redraws them.
         usageRepository.snapshots
             .onEach { UsageTile.requestUpdate(this) }
-            .combine(settingsRepository.settings.map { it.alertLimits() }.distinctUntilChanged()) { snapshots, limits ->
-                UsageWidgets.updateAll(this, snapshots, limits)
-            }
+            .combine(
+                settingsRepository.settings.distinctUntilChanged { old, new ->
+                    old.alertLimits() == new.alertLimits() && old.customWidgets == new.customWidgets
+                },
+            ) { snapshots, settings -> UsageWidgets.updateAll(this, snapshots, settings) }
             .launchIn(CoroutineScope(SupervisorJob() + Dispatchers.Default))
     }
 }
