@@ -59,6 +59,8 @@ fun GlassReading(
     tall: Boolean,
     modifier: Modifier = Modifier,
     spinning: Boolean = false,
+    /** Glass above its reading, centered: for half-width shelves too narrow for side by side. */
+    stacked: Boolean = false,
 ) {
     val left = window.leftPercent
     val reset = window.resetsAt?.let { Format.resetLabel(it, now) }
@@ -104,11 +106,11 @@ fun GlassReading(
         )
     }
     val semantics = Modifier.clearAndSetSemantics { contentDescription = description }
-    if (tall) {
+    if (tall || stacked) {
         // Centered in its half, so the glass sits over its reading instead of hugging the left edge.
         Column(modifier.then(semantics), verticalArrangement = Arrangement.spacedBy(2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             glass()
-            Column(Modifier.padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.padding(top = if (tall) 12.dp else 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 numeral()
                 caption()
             }
@@ -137,12 +139,13 @@ fun GlassRack(
     tall: Boolean,
     modifier: Modifier = Modifier,
     spinning: Boolean = false,
+    stacked: Boolean = false,
 ) {
     // A lone window (Copilot's monthly credits) is centered; in the left half it reads as a missing second limit.
     val single = windows.size == 1
     Row(modifier.fillMaxWidth(), horizontalArrangement = if (single) Arrangement.Center else Arrangement.spacedBy(16.dp)) {
         windows.sortedBy { it.windowType }.forEach { window ->
-            GlassReading(window, sand, now, limits, stale, tall, if (single) Modifier else Modifier.weight(1f), spinning)
+            GlassReading(window, sand, now, limits, stale, tall, if (single) Modifier else Modifier.weight(1f), spinning, stacked)
         }
     }
 }

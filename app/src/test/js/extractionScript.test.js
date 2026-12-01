@@ -170,6 +170,11 @@ if (require.main === module) {
   assert.equal(gk.windows[0].windowType, "WEEKLY");
   assert.ok(Math.abs(Date.parse(gk.windows[0].resetsAt) - (now + (2 * 24 + 3) * 3600000)) < 5000);
   assert.equal(JSON.parse(grok(el("body", el("div", "Weekly limit", "80% remaining", "Resets Mon 9:00 AM")))).windows[0].percentMeaning, "REMAINING");
+  // The real signed-in panel's wording (seen Dec 2026): plan in "Weekly <plan> Limit", a full-month reset date.
+  const real = JSON.parse(grok(el("body", el("div", "Weekly Plus Limit", "1% used", "Resets December 4, 2026 at 1:13 PM", "Chat 1%", "Extra Usage Credits"))));
+  assert.equal(real.planName, "Plus");
+  assert.equal(real.windows[0].percent, 1);
+  assert.equal(new Date(real.windows[0].resetsAt).getTime(), new Date(2026, 11, 4, 13, 13).getTime());
   assert.equal(grok(el("body", el("div", "Ask Grok anything"))), null, "no usage block gives no reading");
   assert.equal(grok(el("body", el("div", "Ask Grok anything")), true), signedOut, "an accounts.x.ai sign-in link reads as signed out");
   // Claude: the address comes from the page's own account data, which loads asynchronously. The first

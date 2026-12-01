@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -136,18 +137,24 @@ fun DashboardContent(
                         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 0.dp, bottom = 24.dp + LocalBottomBarPadding.current),
                     ) {
                         item { Arrive(0) { Verdict(state, onRefreshAll) } }
-                        itemsIndexed(state.providers, key = { _, it -> it.provider.name }) { index, snapshot ->
+                        itemsIndexed(shelfRows(state.providers), key = { _, row -> row.joinToString { it.provider.name } }) { index, row ->
                             Arrive(index + 1) {
-                                ProviderShelf(
-                                    snapshot = snapshot,
-                                    now = state.now,
-                                    limits = state.limits,
-                                    // The provider with the least left gets the tall glasses.
-                                    lead = index == 0 && snapshot.lowestLeft != null,
-                                    spinning = snapshot.provider in state.refreshing,
-                                    onClick = { onProviderClick(snapshot.provider) },
-                                    onSignIn = { onSignIn(snapshot.provider) },
-                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                    row.forEach { snapshot ->
+                                        ProviderShelf(
+                                            snapshot = snapshot,
+                                            now = state.now,
+                                            limits = state.limits,
+                                            // The provider with the least left gets the tall glasses.
+                                            lead = index == 0 && row.size == 1 && snapshot.lowestLeft != null,
+                                            compact = row.size > 1,
+                                            spinning = snapshot.provider in state.refreshing,
+                                            onClick = { onProviderClick(snapshot.provider) },
+                                            onSignIn = { onSignIn(snapshot.provider) },
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -213,6 +220,28 @@ internal fun verdict(windows: List<Pair<AiProvider, QuotaWindow>>, limits: Alert
     }
 }
 
+/**
+ * Groups providers into dashboard rows: two neighbours that each show a single glass share a row,
+ * everything else gets its own. Only neighbours pair, so the danger-first order is kept, and the
+ * lead (first, read) provider keeps its full-width tall glasses.
+ */
+internal fun shelfRows(providers: List<ProviderSnapshot>): List<List<ProviderSnapshot>> {
+    fun single(s: ProviderSnapshot) = s.connection.status != ConnectionStatus.DISCONNECTED && s.quotaWindows.size == 1
+    val rows = mutableListOf<List<ProviderSnapshot>>()
+    var i = 0
+    while (i < providers.size) {
+        val a = providers[i]
+        val b = providers.getOrNull(i + 1)
+        val isLead = i == 0 && a.lowestLeft != null
+        if (!isLead && b != null && single(a) && single(b)) {
+            rows += listOf(a, b); i += 2
+        } else {
+            rows += listOf(a); i += 1
+        }
+    }
+    return rows
+}
+
 /** One provider on the bench: a ruled shelf with its name, its glasses, and any errata slip. */
 @Composable
 private fun ProviderShelf(
@@ -223,10 +252,16 @@ private fun ProviderShelf(
     spinning: Boolean,
     onClick: () -> Unit,
     onSignIn: () -> Unit,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
     val connection = snapshot.connection
     val stale = snapshot.lastFailure != null
-    Column(Modifier.fillMaxWidth()) {
+    val meta = listOfNotNull(
+        connection.planName ?: connectionLabel(connection.status),
+        connection.lastSyncedAt?.let { "read ${Format.ago(it, now)}" },
+    ).joinToString(" · ")
+    Column(modifier.fillMaxWidth()) {
         Rule()
         Row(
             Modifier
@@ -237,16 +272,21 @@ private fun ProviderShelf(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             ProviderMark(connection.provider)
-            Text(connection.provider.displayName, style = MaterialTheme.typography.titleLarge)
-            Text(
-                listOfNotNull(
-                    connection.planName ?: connectionLabel(connection.status),
-                    connection.lastSyncedAt?.let { "read ${Format.ago(it, now)}" },
-                ).joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
+            if (compact) {
+                // Half a row is too narrow for name and meta side by side, so the meta drops under the name.
+                Column(Modifier.weight(1f)) {
+                    Text(connection.provider.displayName, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            } else {
+                Text(connection.provider.displayName, style = MaterialTheme.typography.titleLarge)
+                Text(
+                    meta,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+            }
             GlyphIcon(Glyph.CHEVRON, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 20.dp)
         }
         when {
@@ -270,6 +310,7 @@ private fun ProviderShelf(
                 stale = stale,
                 tall = lead,
                 spinning = spinning,
+                stacked = compact,
                 modifier = Modifier.padding(top = 4.dp, bottom = if (stale) 12.dp else 24.dp),
             )
         }

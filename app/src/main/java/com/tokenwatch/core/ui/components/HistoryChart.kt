@@ -183,7 +183,19 @@ fun HistoryChart(
                     // several lines are spread 2dp apart; scrubbing still reads the exact values.
                     val nudge = if (lines.size > 1) (index - (lines.size - 1) / 2f) * 2.dp.toPx() else 0f
                     translate(top = nudge) {
-                    line.history.drawnRuns().forEach { segment ->
+                    val runs = line.history.drawnRuns()
+                    // Gaps with no readings are bridged by a faint dash: the line stays whole, but unseen time doesn't look measured.
+                    runs.zipWithNext { a, b ->
+                        drawLine(
+                            line.color.copy(alpha = 0.45f),
+                            Offset(x(a.last().at), y(a.last().usedPercent)),
+                            Offset(x(b.first().at), y(b.first().usedPercent)),
+                            strokeWidth = 1.5.dp.toPx(),
+                            cap = StrokeCap.Round,
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 4.dp.toPx())),
+                        )
+                    }
+                    runs.forEach { segment ->
                         val last = segment.last()
                         if (segment.size > 1) {
                             val path = Path().apply {

@@ -222,11 +222,12 @@ data class UsagePageSpec(
                 } else if (result <= now) result.setDate(result.getDate() + 1);
                 return result.toISOString();
               };
-              const resetFrom = text => resetInstant(text.match(/resets?\s+(?:in\s+(?=\d)(?:\d+\s*d(?:ays?)?\s*)?(?:\d+\s*h(?:r|ours?)?\s*)?(?:\d+\s*m(?:in(?:utes?)?)?)?|(?:at\s+)?\d{1,2}:\d{2}\s*(?:AM|PM)|(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat)[a-z]*\s+\d{1,2}:\d{2}\s*(?:AM|PM)|[A-Z][a-z]{2}\s+\d{1,2}(?:,\s*\d{4})?\s+(?:at\s+)?\d{1,2}:\d{2}\s*(?:AM|PM))/i)?.[0] || "");
+              const resetFrom = text => resetInstant(text.match(/resets?\s+(?:in\s+(?=\d)(?:\d+\s*d(?:ays?)?\s*)?(?:\d+\s*h(?:r|ours?)?\s*)?(?:\d+\s*m(?:in(?:utes?)?)?)?|(?:at\s+)?\d{1,2}:\d{2}\s*(?:AM|PM)|(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat)[a-z]*\s+\d{1,2}:\d{2}\s*(?:AM|PM)|[A-Z][a-z]{2,8}\.?\s+\d{1,2}(?:,\s*\d{4})?\s+(?:at\s+)?\d{1,2}:\d{2}\s*(?:AM|PM))/i)?.[0] || "");
         """
 
-        // UNVERIFIED wording (no signed-in page seen): the smallest block with "weekly", a percent and a reset. A bare
-        // percent is read as used; "left" or "remaining" as what's left. No plan name: better none than a wrong one.
+        // Seen signed in (Dec 2026): "Weekly Plus Limit 1% used Resets December 4, 2026 at 1:13 PM". The smallest block
+        // with "weekly", a percent and a reset. A bare percent is read as used; "left" or "remaining" as what's left.
+        // The plan is the word(s) the page puts between "Weekly" and "Limit"; without that phrase, no plan name.
         // The usage panel opens over the home page, so signed out is read from the page: accounts.x.ai sign-in links.
         private val GROK_SCRIPT = """
             (() => {
@@ -237,7 +238,8 @@ data class UsagePageSpec(
                 .sort((a, b) => a.length - b.length)[0];
               const percent = block?.match(/(\d+(?:\.\d+)?)\s*%\s*(used|left|remaining)?/i);
               if (!percent) return null;
-              return JSON.stringify({schemaVersion: 1, planName: null, accountLabel: null, windows: [{
+              const plan = block.match(/\bweekly\s+([A-Za-z][\w+ ]{0,24}?)\s+limit\b/i)?.[1] || null;
+              return JSON.stringify({schemaVersion: 1, planName: plan, accountLabel: null, windows: [{
                 windowId: "weekly",
                 label: "Weekly",
                 windowType: "WEEKLY",
