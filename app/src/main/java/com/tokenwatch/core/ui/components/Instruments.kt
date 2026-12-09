@@ -1,5 +1,6 @@
 package com.tokenwatch.core.ui.components
 
+import android.animation.ValueAnimator
 import android.os.Build
 import android.view.HapticFeedbackConstants
 import android.view.View
@@ -86,11 +87,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.Modifier.Node
+import com.tokenwatch.core.ui.theme.signColors
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+/** False when the user turned on Remove animations; every moving part then lands at once. */
+fun motionEnabled(): Boolean = ValueAnimator.areAnimatorsEnabled()
 
 // ---------------------------------------------------------------------------------------------
 // Press feedback: an ink wash instead of a ripple, and a drawn focus ring for keyboards.
@@ -148,7 +153,7 @@ fun rememberHaptics(): Haptics {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Glyphs: the app's own hairline icon set, drawn in the glasses' stroke.
+// Glyphs: the app's own pictogram set, drawn in one stroke.
 
 enum class Glyph { BACK, CHEVRON, USAGE, HISTORY, ACCOUNTS, SETTINGS, INFO, ALERT, CHECK }
 
@@ -170,22 +175,9 @@ fun GlyphIcon(glyph: Glyph, modifier: Modifier = Modifier, tint: Color = Materia
                 drawPath(poly(11f, 6f, 5f, 12f, 11f, 18f), tint, style = line)
             }
             Glyph.CHEVRON -> drawPath(poly(9.5f, 6f, 15.5f, 12f, 9.5f, 18f), tint, style = line)
-            Glyph.USAGE -> {
-                drawLine(tint, p(5.5f, 3.5f), p(18.5f, 3.5f), strokeWidth = line.width, cap = StrokeCap.Round)
-                drawLine(tint, p(5.5f, 20.5f), p(18.5f, 20.5f), strokeWidth = line.width, cap = StrokeCap.Round)
-                drawPath(
-                    Path().apply {
-                        moveTo(7.5f * u, 3.5f * u)
-                        cubicTo(7.5f * u, 9f * u, 11f * u, 10f * u, 11f * u, 12f * u)
-                        cubicTo(11f * u, 14f * u, 7.5f * u, 15f * u, 7.5f * u, 20.5f * u)
-                        moveTo(16.5f * u, 3.5f * u)
-                        cubicTo(16.5f * u, 9f * u, 13f * u, 10f * u, 13f * u, 12f * u)
-                        cubicTo(13f * u, 14f * u, 16.5f * u, 15f * u, 16.5f * u, 20.5f * u)
-                    },
-                    tint,
-                    style = line,
-                )
-                drawPath(poly(9f, 18.8f, 12f, 16.2f, 15f, 18.8f, closed = true), tint)
+            Glyph.USAGE -> listOf(6f to 17f, 12f to 11f, 18f to 7f).forEach { (y, len) ->
+                drawRect(tint, topLeft = p(3.5f, y - 2f), size = Size(len * u, 4f * u))
+                drawLine(tint, p(3.5f + len + 1.5f, y), p(20.5f, y), strokeWidth = line.width * 0.6f, cap = StrokeCap.Round)
             }
             Glyph.HISTORY -> {
                 drawLine(tint, p(3.5f, 20f), p(20.5f, 20f), strokeWidth = line.width, cap = StrokeCap.Round)
@@ -240,7 +232,7 @@ fun Rule(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme
 
 /** Every screen's header: engraved title, with a drawn Back when the screen is nested. */
 @Composable
-fun BenchHeader(title: String, onBack: (() -> Unit)? = null) {
+fun BenchHeader(title: String, onBack: (() -> Unit)? = null, note: String? = null) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -256,6 +248,16 @@ fun BenchHeader(title: String, onBack: (() -> Unit)? = null) {
             style = if (onBack != null) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium,
             modifier = Modifier.semantics { heading() },
         )
+        if (note != null) {
+            Text(
+                note,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f).padding(start = 12.dp, top = 6.dp),
+                textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                maxLines = 1,
+            )
+        }
     }
 }
 
@@ -295,8 +297,8 @@ fun PlateButton(
         Text(
             text,
             style = MaterialTheme.typography.labelLarge.copy(
+                // Quiet plates read as plain sign text, not as an underlined web link.
                 fontWeight = FontWeight.SemiBold,
-                textDecoration = if (style == PlateStyle.QUIET) TextDecoration.Underline else null,
             ),
             color = if (style == PlateStyle.FILLED) ground else color,
         )
@@ -531,43 +533,44 @@ fun BenchDialog(
 }
 
 // ---------------------------------------------------------------------------------------------
-// Refreshing: the turning glass, on its own (loading) and as the pull-to-refresh indicator.
+// Refreshing: a short sign band that sweeps, on its own (loading) and as the pull-to-refresh indicator.
 
-/** A small glass that keeps flipping with a spring; still under Remove animations. */
+/** A small band whose fill follows [pull] (0..1), then sweeps across while [busy]; still under Remove animations. */
 @Composable
-fun TurningGlass(modifier: Modifier = Modifier, turning: Boolean = true, pull: Float = 0f) {
-    val turn = remember { Animatable(0f) }
-    LaunchedEffect(turning) {
-        if (turning && motionEnabled()) {
+fun BoardSpinner(modifier: Modifier = Modifier, busy: Boolean = true, pull: Float = 0f) {
+    val sweep = remember { Animatable(0f) }
+    LaunchedEffect(busy) {
+        if (busy && motionEnabled()) {
             while (true) {
-                turn.animateTo(turn.value + 180f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessLow))
-                delay(260)
+                sweep.animateTo(1f, spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessLow))
+                delay(120)
+                sweep.snapTo(0f)
             }
         } else {
-            turn.snapTo(0f)
+            sweep.snapTo(0f)
         }
     }
-    SandGlassMini(
-        modifier.graphicsLayer { rotationZ = if (turning) turn.value else pull.coerceIn(0f, 1f) * 180f },
-    )
-}
-
-@Composable
-private fun SandGlassMini(modifier: Modifier) {
-    val look = rememberGlassLook()
+    val track = signColors().track
     val ink = MaterialTheme.colorScheme.onSurface
-    Canvas(modifier.size(18.dp, 30.dp)) {
-        drawGlass(left = 0.62f, sand = ink, look = look, alertLeft = null, stale = false)
+    Canvas(modifier.size(40.dp, 8.dp)) {
+        drawRect(track)
+        if (busy && motionEnabled()) {
+            // A block of ink travels the track, like a flap turning over.
+            val w = size.width * 0.4f
+            drawRect(ink, topLeft = Offset(-w + (size.width + w) * sweep.value, 0f), size = Size(w, size.height))
+        } else {
+            drawRect(ink, size = Size(size.width * (if (busy) 1f else pull.coerceIn(0f, 1f)), size.height))
+        }
     }
 }
 
 /**
- * Pull-to-refresh as turning the glass: a slip drops with your pull, its glass tips toward a flip,
- * gives a haptic tick when you've pulled far enough, then keeps flipping while usage is re-read.
+ * Pull-to-refresh as a band filling: the band fills with your pull, gives a haptic tick when you've
+ * pulled far enough, then sweeps while usage is re-read.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BoxScope.TurningGlassIndicator(state: PullToRefreshState, isRefreshing: Boolean) {
+fun BoxScope.BoardRefreshIndicator(state: PullToRefreshState, isRefreshing: Boolean) {
     val haptics = rememberHaptics()
     LaunchedEffect(state) {
         snapshotFlow { state.distanceFraction >= 1f }.distinctUntilChanged().collect { past -> if (past) haptics.tick() }
@@ -578,19 +581,19 @@ fun BoxScope.TurningGlassIndicator(state: PullToRefreshState, isRefreshing: Bool
             .graphicsLayer {
                 val f = if (isRefreshing) 1f else state.distanceFraction
                 // Centered in the gap the content opens (see pullGap).
-                translationY = f.coerceAtMost(PULL_STRETCH) * PULL_GAP.toPx() / 2f - 15.dp.toPx()
+                translationY = f.coerceAtMost(PULL_STRETCH) * PULL_GAP.toPx() / 2f - 4.dp.toPx()
                 alpha = (f * 1.6f).coerceIn(0f, 1f)
             },
         contentAlignment = Alignment.Center,
     ) {
-        TurningGlass(turning = isRefreshing, pull = state.distanceFraction)
+        BoardSpinner(busy = isRefreshing, pull = state.distanceFraction)
     }
 }
 
 private val PULL_GAP = 72.dp
 private const val PULL_STRETCH = 1.4f
 
-/** Moves the pulled content down so the turning glass gets its own gap instead of covering a line. */
+/** Moves the pulled content down so the refresh band gets its own gap instead of covering a line. */
 @OptIn(ExperimentalMaterial3Api::class)
 fun Modifier.pullGap(state: PullToRefreshState, isRefreshing: Boolean): Modifier = graphicsLayer {
     val f = if (isRefreshing) 1f else state.distanceFraction

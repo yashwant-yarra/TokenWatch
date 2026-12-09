@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500;700&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:390px;height:844px;overflow:hidden;background:#14171C;color:#F6F5F1;font:400 14px/18px 'Red Hat Text',sans-serif;position:relative}
+.top{padding:40px 16px 0;font:700 13px/16px 'Red Hat Text';letter-spacing:2px;text-transform:uppercase;color:#9AA0AA}
+.pass{margin:12px 16px 0;background:#F6F5F1;color:#14171C;display:grid;grid-template-columns:1fr 92px;border-radius:6px;overflow:hidden}
+.seg{padding:12px 14px}
+.k{font:500 10px/12px 'Red Hat Text';letter-spacing:1.5px;text-transform:uppercase;color:#6A6F78}
+.v{font:700 20px/24px 'Red Hat Text'}
+.row2{display:flex;gap:18px;margin-top:10px}
+.mono{font-family:'Red Hat Mono',monospace;font-variant-numeric:tabular-nums}
+.stub{border-left:2px dashed #C9C7BF;padding:12px 10px;text-align:center}
+.stub .v{font:700 34px/36px 'Red Hat Mono';color:#E0283C}
+.code{height:26px;margin-top:8px;background:repeating-linear-gradient(90deg,#14171C 0 2px,transparent 2px 4px,#14171C 4px 5px,transparent 5px 8px)}
+.board{margin:18px 16px 0;border-top:1px solid #2A2F38}
+.h,.r{display:grid;grid-template-columns:20px 1fr 66px 74px;gap:8px;align-items:center}
+.h{font:500 10px/12px 'Red Hat Text';letter-spacing:1.5px;text-transform:uppercase;color:#7C828C;padding:10px 0 6px}
+.r{border-top:1px solid #2A2F38;padding:10px 0}
+.rk{font:500 12px 'Red Hat Mono';color:#7C828C}
+.p{font:700 15px/18px 'Red Hat Text'}.p span{display:block;font:400 12px/16px 'Red Hat Text';color:#9AA0AA}
+.left{font:700 24px/24px 'Red Hat Mono';text-align:right}
+.back{font:500 12px/16px 'Red Hat Mono';text-align:right;color:#C9CDD4}
+.chg{background:#FFB000;color:#14171C;margin:0 -16px;padding:10px 16px}
+.chg .p span,.chg .back,.chg .rk{color:#3A3424}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.nav{position:absolute;left:0;right:0;bottom:0;height:76px;border-top:1px solid #2A2F38;display:flex;justify-content:space-around;align-items:center;font:700 11px 'Red Hat Text';letter-spacing:1.5px;text-transform:uppercase;color:#7C828C}
+.nav .on{color:#FFB000}
+</style></head><body>
+<div class="top">TokenWatch · now boarding</div>
+<div class="pass">
+  <div class="seg"><div class="k">Next to run out</div><div class="v">Grok · Weekly</div>
+    <div class="row2"><div><div class="k">Plan</div><div class="mono">PLUS</div></div><div><div class="k">Back in</div><div class="mono">—</div></div><div><div class="k">Read</div><div class="mono">7 MIN</div></div></div>
+    <div class="code"></div></div>
+  <div class="stub"><div class="k">Left</div><div class="v">23%</div><div class="k" style="margin-top:6px;color:#E0283C">near line</div></div>
+</div>
+<div class="board">
+  <div class="h"><div>#</div><div>Provider</div><div style="text-align:right">Left</div><div style="text-align:right">Back in</div></div>
+  <div class="r"><div class="rk">01</div><div class="p"><i class="dot" style="background:#D8D8D2"></i>Grok<span>Weekly</span></div><div class="left" style="color:#E0283C">23%</div><div class="back">—</div></div>
+  <div class="r chg"><div class="rk">02</div><div class="p"><i class="dot" style="background:#0A7F62"></i>Codex<span>Weekly · changed</span></div><div class="left">67%</div><div class="back">SAT</div></div>
+  <div class="r"><div class="rk">03</div><div class="p"><i class="dot" style="background:#A98BFF"></i>Copilot<span>Monthly credits</span></div><div class="left">68%</div><div class="back">JAN 1</div></div>
+  <div class="r"><div class="rk">04</div><div class="p"><i class="dot" style="background:#6FA8FF"></i>Gemini<span>Weekly</span></div><div class="left">95%</div><div class="back">23H 00M</div></div>
+  <div class="r"><div class="rk">05</div><div class="p"><i class="dot" style="background:#6FA8FF"></i>Gemini<span>Session</span></div><div class="left">97%</div><div class="back">1H 00M</div></div>
+  <div class="r"><div class="rk">06</div><div class="p"><i class="dot" style="background:#3CCB9C"></i>Codex<span>Session</span></div><div class="left">100%</div><div class="back">4H 52M</div></div>
+</div>
+<div class="nav"><div class="on">Usage</div><div>History</div><div>Accounts</div><div>Settings</div></div>
+</body></html>

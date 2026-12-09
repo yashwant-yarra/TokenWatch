@@ -1,8 +1,12 @@
 package com.tokenwatch.feature.dashboard
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -10,8 +14,9 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -26,46 +31,53 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tokenwatch.R
 import com.tokenwatch.core.ui.components.AlertLimits
-import com.tokenwatch.core.ui.components.Arrive
+import com.tokenwatch.core.ui.components.BoardRefreshIndicator
+import com.tokenwatch.core.ui.components.EmptyBand
 import com.tokenwatch.core.ui.components.ErrataSlip
 import com.tokenwatch.core.ui.components.Glyph
-import com.tokenwatch.core.ui.components.GlyphIcon
-import com.tokenwatch.core.ui.components.Rule
-import com.tokenwatch.core.ui.components.rememberHaptics
-import com.tokenwatch.core.ui.components.GlassRack
 import com.tokenwatch.core.ui.components.LoadingState
 import com.tokenwatch.core.ui.components.LocalBottomBarPadding
 import com.tokenwatch.core.ui.components.MessageState
-import com.tokenwatch.core.ui.components.ProviderMark
-import com.tokenwatch.core.ui.components.SandGlass
+import com.tokenwatch.core.ui.components.QuotaBand
+import com.tokenwatch.core.ui.components.RollingText
+import com.tokenwatch.core.ui.components.SignPlate
 import com.tokenwatch.core.ui.components.TopLevelBar
-import com.tokenwatch.core.ui.components.TurningGlassIndicator
-import com.tokenwatch.core.ui.components.pullGap
-import com.tokenwatch.core.ui.components.connectionLabel
 import com.tokenwatch.core.ui.components.isPastLine
 import com.tokenwatch.core.ui.components.leftPercent
-import com.tokenwatch.core.ui.components.lowestLeft
 import com.tokenwatch.core.ui.components.needsReconnect
+import com.tokenwatch.core.ui.components.pullGap
+import com.tokenwatch.core.ui.components.rememberHaptics
+import com.tokenwatch.core.ui.theme.Concourse
+import com.tokenwatch.core.ui.theme.FieldLabel
+import com.tokenwatch.core.ui.theme.Monumental
 import com.tokenwatch.core.ui.theme.ProviderColors
 import com.tokenwatch.core.ui.theme.TokenWatchTheme
 import com.tokenwatch.core.util.Format
 import com.tokenwatch.domain.model.AiProvider
-import com.tokenwatch.domain.model.ConnectionStatus
-import com.tokenwatch.domain.model.ProviderSnapshot
 import com.tokenwatch.domain.model.QuotaWindow
 import java.time.Instant
 import java.util.Locale
@@ -78,6 +90,8 @@ fun DashboardScreen(
     viewModel: DashboardViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // Leaving the board counts as having seen it: changed rows hold until then.
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { if (state is DashboardUiState.Content) viewModel.markSeen() }
     DashboardContent(state, viewModel::refreshAll, onSignIn, onProviderClick, onOpenConnections)
 }
 
@@ -90,16 +104,22 @@ fun DashboardContent(
     onProviderClick: (AiProvider) -> Unit,
     onOpenConnections: () -> Unit,
 ) {
+    val content = state as? DashboardUiState.Content
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = { TopLevelBar(stringResource(R.string.app_name)) },
+        topBar = {
+            TopLevelBar(
+                stringResource(R.string.app_name),
+                // Names the oldest reading honestly: "all read" only while every reading is fresh.
+                note = content?.lastUpdated?.let { (if (content.isStale) "oldest read " else "all read ") + Format.ago(it, content.now) },
+            )
+        },
     ) { padding ->
         val modifier = Modifier.padding(padding)
         when (state) {
             DashboardUiState.Loading -> LoadingState(modifier)
             DashboardUiState.Empty -> MessageState(
-                glyph = null,
-                art = { SandGlass(leftPercent = null, sand = MaterialTheme.colorScheme.onSurface, width = 48.dp, height = 88.dp) },
+                glyph = Glyph.USAGE,
                 title = "No accounts connected yet",
                 message = "Connect Claude, Codex, Gemini, Copilot or Grok to see how much of each limit is left and when it comes back.",
                 actionLabel = "Connect an account",
@@ -123,38 +143,56 @@ fun DashboardContent(
                     if (wasRefreshing && !state.isRefreshing) haptics.confirm()
                     wasRefreshing = state.isRefreshing
                 }
+                val pass = state.rows.passWindow()
+                val failures = state.providers.filter { it.isActive && it.lastFailure != null }
                 PullToRefreshBox(
                     isRefreshing = state.isRefreshing,
                     onRefresh = onRefreshAll,
                     state = pull,
                     modifier = modifier,
-                    indicator = { TurningGlassIndicator(pull, state.isRefreshing) },
+                    indicator = { BoardRefreshIndicator(pull, state.isRefreshing) },
                 ) {
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxSize()
                             .pullGap(pull, state.isRefreshing),
-                        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 0.dp, bottom = 24.dp + LocalBottomBarPadding.current),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp + LocalBottomBarPadding.current),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        item { Arrive(0) { Verdict(state, onRefreshAll) } }
-                        itemsIndexed(shelfRows(state.providers), key = { _, row -> row.joinToString { it.provider.name } }) { index, row ->
-                            Arrive(index + 1) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                                    row.forEach { snapshot ->
-                                        ProviderShelf(
-                                            snapshot = snapshot,
-                                            now = state.now,
-                                            limits = state.limits,
-                                            // The provider with the least left gets the tall glasses.
-                                            lead = index == 0 && row.size == 1 && snapshot.lowestLeft != null,
-                                            compact = row.size > 1,
-                                            spinning = snapshot.provider in state.refreshing,
-                                            onClick = { onProviderClick(snapshot.provider) },
-                                            onSignIn = { onSignIn(snapshot.provider) },
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                    }
-                                }
+                        item(key = "pass") {
+                            // The header's "all read … ago" already carries how old the oldest reading is.
+                            Box(Modifier.padding(bottom = 14.dp)) {
+                                Pass(state, pass, onRefreshAll, onClick = { pass?.let { onProviderClick(it.provider) } })
+                            }
+                        }
+                        items(failures, key = { "slip-" + it.provider.name }) { snapshot ->
+                            val failure = snapshot.lastFailure ?: return@items
+                            ErrataSlip(
+                                provider = snapshot.provider,
+                                failure = failure,
+                                now = state.now,
+                                actionLabel = if (failure.needsReconnect) "Sign in" else null,
+                                onAction = { onSignIn(snapshot.provider) },
+                                modifier = Modifier.animateItem(),
+                            )
+                        }
+                        item(key = "head") { BoardHead() }
+                        var rank = 0
+                        val ranks = state.rows.map { row -> if (row is BoardRow.Band && row.window.leftPercent != null) ++rank else null }
+                        items(state.rows.size, key = { i -> state.rows[i].let { if (it is BoardRow.Band) it.window.key.toString() else "empty-" + it.provider.name } }) { i ->
+                            when (val row = state.rows[i]) {
+                                is BoardRow.Band -> QuotaBand(
+                                    window = row.window,
+                                    now = state.now,
+                                    limits = state.limits,
+                                    rank = ranks[i],
+                                    stale = row.stale,
+                                    changed = row.window.key in state.changed,
+                                    onClick = { onProviderClick(row.provider) },
+                                    // Re-ranking slides rows to their new place instead of jumping.
+                                    modifier = Modifier.animateItem(),
+                                )
+                                is BoardRow.Empty -> EmptyBand(row.provider, row.note, Modifier.animateItem(), onClick = { onProviderClick(row.provider) })
                             }
                         }
                     }
@@ -164,37 +202,130 @@ fun DashboardContent(
     }
 }
 
-/** One sentence answering "am I about to hit a limit?" before any glass is read. */
+/**
+ * The riskiest limit, issued as a pass in its provider's colour: what runs out next, its plan, when it
+ * comes back and the user's line, with the percent left on a torn-off stub.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Verdict(state: DashboardUiState.Content, onRefresh: () -> Unit) {
-    val windows = state.providers
-        .filter { it.isActive }
-        .flatMap { snapshot -> snapshot.quotaWindows.map { snapshot.provider to it } }
+private fun Pass(state: DashboardUiState.Content, band: BoardRow.Band?, onRefresh: () -> Unit, onClick: () -> Unit) {
+    val windows = state.providers.filter { it.isActive }.flatMap { s -> s.quotaWindows.map { s.provider to it } }
     val sentence = verdict(windows, state.limits, state.now)
-    Column(
+    // The first thing a screen reader lands on; pulling is the only refresh gesture, so it's offered here too.
+    val a11y = Modifier.semantics(mergeDescendants = true) {
+        liveRegion = LiveRegionMode.Polite
+        customActions = listOf(CustomAccessibilityAction("Refresh usage") { onRefresh(); true })
+    }
+    if (band == null) {
+        Text(sentence, style = MaterialTheme.typography.bodyLarge, modifier = a11y.padding(vertical = 8.dp))
+        return
+    }
+    val window = band.window
+    val provider = window.provider
+    val ink = Concourse.SignInk
+    val ground = MaterialTheme.colorScheme.background
+    val snapshot = state.providers.first { it.provider == provider }
+    val line = state.limits?.forWindow(window)
+    val past = window.isPastLine(state.limits)
+    val stub = 124.dp
+    Row(
         Modifier
             .fillMaxWidth()
-            .padding(bottom = 20.dp)
-            // The first thing a screen reader lands on; pulling is the only refresh gesture, so it's offered here too.
-            .semantics(mergeDescendants = true) {
-                liveRegion = LiveRegionMode.Polite
+            .background(ProviderColors.band(provider))
+            .clickable(onClickLabel = "Open ${provider.displayName}", role = Role.Button, onClick = onClick)
+            .drawWithContent {
+                drawContent()
+                // The perforation: two punched notches and a dashed tear line.
+                val x = size.width - stub.toPx()
+                val r = 7.dp.toPx()
+                drawCircle(ground, r, Offset(x, 0f))
+                drawCircle(ground, r, Offset(x, size.height))
+                drawLine(
+                    ink, Offset(x, r + 3.dp.toPx()), Offset(x, size.height - r - 3.dp.toPx()), strokeWidth = 2.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())),
+                )
+            }
+            // No live region here: the sentence carries a countdown, which would re-announce every minute.
+            .clearAndSetSemantics {
+                contentDescription = sentence
                 customActions = listOf(CustomAccessibilityAction("Refresh usage") { onRefresh(); true })
             },
     ) {
-        Text(sentence, style = MaterialTheme.typography.bodyLarge)
-        if (state.isStale && state.lastUpdated != null) {
-            Text(
-                "Oldest reading is from ${Format.ago(state.lastUpdated, state.now)}.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 2.dp),
-            )
+        Column(Modifier.weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                SignPlate(provider, 30.dp)
+                Text(
+                    "${provider.displayName} ${window.label.lowercase(Locale.getDefault())} runs out next",
+                    // Balanced lines, so "next" never sits alone.
+                    style = MaterialTheme.typography.titleLarge.copy(lineBreak = LineBreak.Heading),
+                    color = ink,
+                    modifier = Modifier.semantics { heading() },
+                )
+            }
+            // Facts wrap under each other at large text sizes rather than clipping.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                snapshot.connection.planName?.let { Fact("Plan", it) }
+                Fact("Back", window.resetsAt?.let { Format.backLabel(it, state.now).removePrefix("back ") } ?: "not shown")
+                Fact("Your line", line?.let { "${100 - it}% left" } ?: "alerts off")
+            }
+            val tag = when {
+                band.stale -> "LAST READING"
+                past -> if (state.limits == null) "NEARLY OUT" else "PAST YOUR LINE"
+                window.isNearLine(state.limits) -> "NEAR YOUR LINE"
+                else -> null
+            }
+            if (tag != null) {
+                // The one place the alert rose fills a shape on this screen.
+                Text(
+                    tag,
+                    style = FieldLabel,
+                    color = MaterialTheme.colorScheme.background,
+                    modifier = Modifier.background(MaterialTheme.colorScheme.error).padding(horizontal = 6.dp, vertical = 3.dp),
+                )
+            }
         }
+        Column(
+            Modifier.width(stub).align(Alignment.CenterVertically).padding(horizontal = 12.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text("LEFT", style = FieldLabel, color = ink)
+            Row(verticalAlignment = Alignment.Bottom) {
+                val figure = Format.percent(window.leftPercent ?: 0.0).removeSuffix("%")
+                // Three digits only fit the stub a size down.
+                RollingText(figure, style = if (figure.length > 2) Monumental.copy(fontSize = 46.sp) else Monumental, color = ink)
+                Text("%", style = MaterialTheme.typography.headlineSmall, color = ink, modifier = Modifier.padding(start = 1.dp, bottom = 8.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Fact(label: String, value: String) {
+    Column {
+        Text(label.uppercase(Locale.getDefault()), style = FieldLabel, color = Concourse.SignInk.copy(alpha = 0.72f))
+        Text(value, style = MaterialTheme.typography.labelLarge, color = Concourse.SignInk)
+    }
+}
+
+/** The board's column heads, as on a departures board. */
+@Composable
+private fun BoardHead() {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 12.dp, bottom = 2.dp).clearAndSetSemantics { }) {
+        Text("#", style = FieldLabel, color = muted, modifier = Modifier.width(26.dp))
+        Text("LIMIT", style = FieldLabel, color = muted, modifier = Modifier.weight(1f))
+        Text("LEFT", style = FieldLabel, color = muted, textAlign = TextAlign.End)
     }
 }
 
 /** How close (in percentage points) a window may come to its alert line before it stops being "all clear". */
 private const val NEAR_LINE_POINTS = 10
+
+/** Within [NEAR_LINE_POINTS] of the user's alert line (or past it). False when alerts are off. */
+internal fun QuotaWindow.isNearLine(limits: AlertLimits?): Boolean {
+    val line = limits?.forWindow(this) ?: return false
+    return (usedPercent ?: return false) >= line - NEAR_LINE_POINTS
+}
 
 /**
  * The dashboard's one-line answer to "can I keep going, and until when?". A window past its line
@@ -203,11 +334,8 @@ private const val NEAR_LINE_POINTS = 10
  */
 internal fun verdict(windows: List<Pair<AiProvider, QuotaWindow>>, limits: AlertLimits?, now: Instant): String {
     val read = windows.filter { it.second.leftPercent != null }.sortedBy { it.second.leftPercent }
-    if (read.isEmpty()) return "No readings yet. Pull down to turn the glasses."
-    fun near(window: QuotaWindow): Boolean {
-        val line = limits?.forWindow(window) ?: return false
-        return (window.usedPercent ?: return false) >= line - NEAR_LINE_POINTS
-    }
+    if (read.isEmpty()) return "No readings yet. Pull down to read them."
+    fun near(window: QuotaWindow) = window.isNearLine(limits)
     val (provider, window) = read.firstOrNull { it.second.isPastLine(limits) } ?: read.firstOrNull { near(it.second) } ?: read.first()
     val name = "${provider.displayName} ${window.label.lowercase(Locale.getDefault())}"
     val reading = "${Format.percent(window.leftPercent ?: 0.0)} left" +
@@ -217,112 +345,6 @@ internal fun verdict(windows: List<Pair<AiProvider, QuotaWindow>>, limits: Alert
         window.isPastLine(limits) -> "${name.replaceFirstChar(Char::uppercaseChar)} is past your line: $reading."
         near(window) -> "${name.replaceFirstChar(Char::uppercaseChar)} is close to your line: $reading."
         else -> "All clear. Lowest is $name, $reading."
-    }
-}
-
-/**
- * Groups providers into dashboard rows: two neighbours that each show a single glass share a row,
- * everything else gets its own. Only neighbours pair, so the danger-first order is kept, and the
- * lead (first, read) provider keeps its full-width tall glasses.
- */
-internal fun shelfRows(providers: List<ProviderSnapshot>): List<List<ProviderSnapshot>> {
-    fun single(s: ProviderSnapshot) = s.connection.status != ConnectionStatus.DISCONNECTED && s.quotaWindows.size == 1
-    val rows = mutableListOf<List<ProviderSnapshot>>()
-    var i = 0
-    while (i < providers.size) {
-        val a = providers[i]
-        val b = providers.getOrNull(i + 1)
-        val isLead = i == 0 && a.lowestLeft != null
-        if (!isLead && b != null && single(a) && single(b)) {
-            rows += listOf(a, b); i += 2
-        } else {
-            rows += listOf(a); i += 1
-        }
-    }
-    return rows
-}
-
-/** One provider on the bench: a ruled shelf with its name, its glasses, and any errata slip. */
-@Composable
-private fun ProviderShelf(
-    snapshot: ProviderSnapshot,
-    now: Instant,
-    limits: AlertLimits?,
-    lead: Boolean,
-    spinning: Boolean,
-    onClick: () -> Unit,
-    onSignIn: () -> Unit,
-    modifier: Modifier = Modifier,
-    compact: Boolean = false,
-) {
-    val connection = snapshot.connection
-    val stale = snapshot.lastFailure != null
-    val meta = listOfNotNull(
-        connection.planName ?: connectionLabel(connection.status),
-        connection.lastSyncedAt?.let { "read ${Format.ago(it, now)}" },
-    ).joinToString(" · ")
-    Column(modifier.fillMaxWidth()) {
-        Rule()
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clickable(onClickLabel = "Open ${connection.provider.displayName}", role = Role.Button, onClick = onClick)
-                .padding(vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            ProviderMark(connection.provider)
-            if (compact) {
-                // Half a row is too narrow for name and meta side by side, so the meta drops under the name.
-                Column(Modifier.weight(1f)) {
-                    Text(connection.provider.displayName, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            } else {
-                Text(connection.provider.displayName, style = MaterialTheme.typography.titleLarge)
-                Text(
-                    meta,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            GlyphIcon(Glyph.CHEVRON, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 20.dp)
-        }
-        when {
-            connection.status == ConnectionStatus.DISCONNECTED -> Text(
-                connection.integrationNote ?: "Not connected. Connect it from Accounts.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 20.dp),
-            )
-            snapshot.quotaWindows.isEmpty() -> Text(
-                "Usage unavailable",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 20.dp),
-            )
-            else -> GlassRack(
-                windows = snapshot.quotaWindows,
-                sand = ProviderColors.of(connection.provider),
-                now = now,
-                limits = limits,
-                stale = stale,
-                tall = lead,
-                spinning = spinning,
-                modifier = Modifier.padding(top = 4.dp, bottom = if (stale) 12.dp else 24.dp),
-            )
-        }
-        snapshot.lastFailure?.let { failure ->
-            ErrataSlip(
-                provider = connection.provider,
-                failure = failure,
-                now = now,
-                actionLabel = if (failure.needsReconnect) "Sign in" else null,
-                onAction = onSignIn,
-                modifier = Modifier.padding(bottom = 24.dp),
-            )
-        }
     }
 }
 

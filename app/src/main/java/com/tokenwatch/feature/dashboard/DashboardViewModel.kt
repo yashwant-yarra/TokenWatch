@@ -17,7 +17,13 @@ import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import javax.inject.Inject
+import com.tokenwatch.domain.model.QuotaWindow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -34,29 +40,39 @@ sealed interface DashboardUiState {
         val lastUpdated: Instant?,
         val isStale: Boolean,
         val isRefreshing: Boolean,
-        /** Providers being re-read right now; their glasses spin. */
+        /** Providers being re-read right now. */
         val refreshing: Set<AiProvider>,
         val now: Instant,
-        /** The user's alert lines, drawn on every glass; null when alerts are off. */
+        /** The user's alert lines, ticked on every band; null when alerts are off. */
         val limits: AlertLimits?,
+        /** Every window ranked by what runs out first, then providers with nothing to show. */
+        val rows: List<BoardRow> = boardRows(providers, now),
+        /** Windows that moved since the user last looked at the board. */
+        val changed: Set<WindowKey> = emptySet(),
     ) : DashboardUiState
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class DashboardViewModel @Inject constructor(
     private val repository: UsageRepository,
-    settingsRepository: SettingsRepository,
+    private val settingsRepository: SettingsRepository,
     private val clock: Clock,
 ) : ViewModel() {
+
+    // The last look, with the readings needed to tell what moved since then.
+    private val sinceLastLook = settingsRepository.lastSeen.flatMapLatest { seen ->
+        if (seen == null) flowOf(null to emptyList()) else repository.historyAll(seen.minus(HISTORY_REACH)).map { seen to it }
+    }
 
     val uiState: StateFlow<DashboardUiState> = combine(
         repository.snapshots,
         repository.refreshing,
         repository.hasRefreshed,
         clockTicker(clock),
-        settingsRepository.settings,
-    ) { snapshots, refreshing, hasRefreshed, now, settings ->
-        build(snapshots, refreshing, hasRefreshed, now, settings.alertLimits())
+        combine(settingsRepository.settings, sinceLastLook) { settings, look -> settings.alertLimits() to look },
+    ) { snapshots, refreshing, hasRefreshed, now, (limits, look) ->
+        build(snapshots, refreshing, hasRefreshed, now, limits, look.first, look.second)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DashboardUiState.Loading)
 
     /** Pull to refresh: re-reads every provider that has a sign-in. */
@@ -67,12 +83,19 @@ class DashboardViewModel @Inject constructor(
             ?.forEach { repository.requestRefresh(it.provider) }
     }
 
+    /** The user has looked at the board: changed rows stop holding from the next visit. */
+    fun markSeen() {
+        viewModelScope.launch { settingsRepository.markSeen(clock.instant()) }
+    }
+
     private fun build(
         snapshots: List<ProviderSnapshot>,
         refreshing: Set<AiProvider>,
         hasRefreshed: Boolean,
         now: Instant,
         limits: AlertLimits?,
+        lastSeen: Instant?,
+        history: List<QuotaWindow>,
     ): DashboardUiState {
         if (snapshots.isEmpty()) return DashboardUiState.Loading
         val isRefreshing = refreshing.isNotEmpty()
@@ -103,10 +126,12 @@ class DashboardViewModel @Inject constructor(
             refreshing = refreshing,
             now = now,
             limits = limits,
+            changed = changedWindows(active.flatMap { it.quotaWindows }, history, lastSeen),
         )
     }
 
     private companion object {
-        val STALE_AFTER: Duration = Duration.ofHours(1)
+        // How far before the last look to search for a reading to compare with.
+        val HISTORY_REACH: Duration = Duration.ofDays(35)
     }
 }

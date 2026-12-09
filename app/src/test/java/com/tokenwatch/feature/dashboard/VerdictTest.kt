@@ -51,6 +51,6 @@ class VerdictTest {
 
     @Test
     fun noReadingsAsksForAPull() {
-        assertEquals("No readings yet. Pull down to turn the glasses.", verdict(emptyList(), limits, now))
+        assertEquals("No readings yet. Pull down to read them.", verdict(emptyList(), limits, now))
     }
 }

@@ -1,684 +1,810 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-10-19T09:15:18.197Z",
+  "generatedAt": "2026-12-09T18:35:16Z",
   "title": "Design System: TokenWatch",
   "extensions": {
     "colorMeta": {
-      "bench-ground-dark": {
+      "concourse-ground-light": {
         "role": "neutral",
-        "displayName": "Smoked Bronze Bench",
-        "canonical": "#14110E",
+        "displayName": "Concourse Stone",
+        "canonical": "#ECEBE6",
         "tonalRamp": [
-          "#2d261f",
-          "#514539",
-          "#756352",
-          "#98826c",
-          "#b1a190",
-          "#cbbfb4",
-          "#e0d9d2",
-          "#f4f2f0"
+          "#0b0b09",
+          "#262522",
+          "#43423e",
+          "#62615d",
+          "#83827e",
+          "#a6a5a1",
+          "#cac9c5",
+          "#efeeec"
         ]
       },
-      "bench-raised-dark": {
+      "concourse-raised-light": {
         "role": "neutral",
-        "displayName": "Raised Bronze",
-        "canonical": "#1E1A16",
+        "displayName": "Raised Stone",
+        "canonical": "#F6F5F1",
         "tonalRamp": [
-          "#2c2620",
-          "#4f453a",
-          "#736354",
-          "#95826f",
-          "#afa192",
-          "#c9bfb5",
-          "#dfd9d3",
-          "#f4f2f0"
+          "#0b0b0a",
+          "#262523",
+          "#43423f",
+          "#62615e",
+          "#83827f",
+          "#a6a5a2",
+          "#cac9c6",
+          "#efeeec"
         ]
       },
-      "bench-raised-high-dark": {
+      "concourse-raised-high-light": {
         "role": "neutral",
-        "displayName": "High Bronze",
-        "canonical": "#29241E",
+        "displayName": "Raised Stone High",
+        "canonical": "#DEDCD5",
         "tonalRamp": [
-          "#2c2720",
-          "#50463a",
-          "#736554",
-          "#95846f",
-          "#afa292",
-          "#c9c0b5",
-          "#dfd9d3",
-          "#f4f2f0"
+          "#0c0b09",
+          "#262521",
+          "#43423d",
+          "#63615b",
+          "#84827c",
+          "#a7a59f",
+          "#cbc9c4",
+          "#efeeeb"
         ]
       },
-      "ink-dark": {
+      "sign-ink": {
         "role": "primary",
-        "displayName": "Glass Ink (dark)",
-        "canonical": "#EDE3D2",
+        "displayName": "Sign Ink",
+        "canonical": "#111111",
         "tonalRamp": [
-          "#372a16",
-          "#624c27",
-          "#8e6e39",
-          "#b8904c",
-          "#c9ab78",
-          "#dbc6a4",
-          "#e9ddc8",
-          "#f8f4ed"
-        ]
-      },
-      "ink-muted-dark": {
-        "role": "neutral",
-        "displayName": "Muted Ink (dark)",
-        "canonical": "#AB9D88",
-        "tonalRamp": [
-          "#2d2820",
-          "#514739",
-          "#756752",
-          "#98866d",
-          "#b1a490",
-          "#cac1b4",
-          "#dfdad2",
-          "#f4f3f0"
-        ]
-      },
-      "glass-rim-dark": {
-        "role": "neutral",
-        "displayName": "Glass Rim (dark)",
-        "canonical": "#8C7F6C",
-        "tonalRamp": [
-          "#2b2721",
-          "#4e473c",
-          "#706657",
-          "#928572",
-          "#ada394",
-          "#c7c1b7",
-          "#dedad4",
-          "#f4f3f1"
-        ]
-      },
-      "hairline-dark": {
-        "role": "neutral",
-        "displayName": "Hairline (dark)",
-        "canonical": "#3A332B",
-        "tonalRamp": [
-          "#2c2721",
-          "#4f463b",
-          "#726455",
-          "#95836f",
-          "#afa293",
-          "#c9c0b6",
-          "#ded9d3",
-          "#f4f2f0"
-        ]
-      },
-      "alert-dark": {
-        "role": "tertiary",
-        "displayName": "Alert Vermilion (dark)",
-        "canonical": "#FF6A4D",
-        "tonalRamp": [
-          "#4d0c00",
-          "#8a1600",
-          "#c72000",
-          "#ff2e05",
-          "#ff6142",
-          "#ff9480",
-          "#ffbfb3",
-          "#ffeae5"
-        ]
-      },
-      "alert-slip-dark": {
-        "role": "tertiary",
-        "displayName": "Errata Slip (dark)",
-        "canonical": "#3A1A12",
-        "tonalRamp": [
-          "#3a1a12",
-          "#692f21",
-          "#98442f",
-          "#c45b40",
-          "#d2836f",
-          "#e1ab9e",
-          "#edcdc5",
-          "#f9eeec"
-        ]
-      },
-      "on-alert-slip-dark": {
-        "role": "tertiary",
-        "displayName": "Errata Ink (dark)",
-        "canonical": "#FFD9CF",
-        "tonalRamp": [
-          "#4d1000",
-          "#8a1d00",
-          "#c72900",
-          "#ff3905",
-          "#ff6a42",
-          "#ff9a80",
-          "#ffc2b3",
-          "#ffebe5"
-        ]
-      },
-      "bench-ground-light": {
-        "role": "neutral",
-        "displayName": "Porcelain Bench",
-        "canonical": "#ECEEEC",
-        "tonalRamp": [
-          "#242824",
-          "#414941",
-          "#5e695e",
-          "#7b897b",
-          "#9ba69b",
-          "#bcc3bc",
-          "#d7dbd7",
-          "#f2f3f2"
-        ]
-      },
-      "bench-raised-light": {
-        "role": "neutral",
-        "displayName": "Raised Porcelain",
-        "canonical": "#F7F8F7",
-        "tonalRamp": [
-          "#242924",
-          "#404940",
-          "#5d6a5d",
-          "#7a8a7a",
-          "#9aa79a",
-          "#bbc3bb",
-          "#d6dbd6",
-          "#f1f3f1"
-        ]
-      },
-      "bench-raised-high-light": {
-        "role": "neutral",
-        "displayName": "High Porcelain",
-        "canonical": "#DFE2DF",
-        "tonalRamp": [
-          "#242824",
-          "#414841",
-          "#5f685f",
-          "#7c887c",
-          "#9ca59c",
-          "#bcc2bc",
-          "#d7dbd7",
-          "#f2f3f2"
-        ]
-      },
-      "ink-light": {
-        "role": "primary",
-        "displayName": "Glass Ink (light)",
-        "canonical": "#1C1A17",
-        "tonalRamp": [
-          "#2a2723",
-          "#4c463e",
-          "#6d655a",
-          "#8e8476",
-          "#aaa397",
-          "#c6c1b9",
-          "#dcdad5",
-          "#f3f3f1"
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
         ]
       },
       "ink-muted-light": {
         "role": "neutral",
-        "displayName": "Muted Ink (light)",
-        "canonical": "#5C564D",
+        "displayName": "Muted Ink",
+        "canonical": "#5B5A54",
         "tonalRamp": [
-          "#2a2723",
-          "#4b463f",
-          "#6c655b",
-          "#8d8477",
-          "#a9a298",
-          "#c5c0ba",
-          "#dcd9d5",
-          "#f3f2f1"
+          "#0c0b09",
+          "#262521",
+          "#43423d",
+          "#62615b",
+          "#84827c",
+          "#a6a59f",
+          "#cac9c4",
+          "#efeeeb"
         ]
       },
-      "glass-rim-light": {
+      "rim-light": {
         "role": "neutral",
-        "displayName": "Glass Rim (light)",
-        "canonical": "#8D877E",
+        "displayName": "Rim",
+        "canonical": "#8A887F",
         "tonalRamp": [
-          "#292724",
-          "#494641",
-          "#6a655d",
-          "#8a847a",
-          "#a6a29b",
-          "#c3c0bb",
-          "#dbd9d6",
-          "#f3f2f1"
+          "#0c0b08",
+          "#262520",
+          "#44423b",
+          "#636159",
+          "#84827a",
+          "#a7a59d",
+          "#cbc9c2",
+          "#f0eee9"
         ]
       },
       "hairline-light": {
         "role": "neutral",
-        "displayName": "Hairline (light)",
-        "canonical": "#CBCEC9",
+        "displayName": "Hairline Seam",
+        "canonical": "#CFCDC5",
         "tonalRamp": [
-          "#262824",
-          "#444842",
-          "#62685f",
-          "#81887c",
-          "#a0a59c",
-          "#bfc2bc",
-          "#d8dbd7",
-          "#f2f3f2"
+          "#0c0b08",
+          "#262520",
+          "#44423c",
+          "#63615a",
+          "#84827b",
+          "#a7a59e",
+          "#cbc9c3",
+          "#efeeea"
         ]
       },
-      "alert-light": {
-        "role": "tertiary",
-        "displayName": "Alert Vermilion (light)",
-        "canonical": "#C7361B",
+      "track-light": {
+        "role": "neutral",
+        "displayName": "Empty Track",
+        "canonical": "#D9D7CF",
         "tonalRamp": [
-          "#431209",
-          "#792110",
-          "#af3018",
-          "#e14123",
-          "#e86f59",
-          "#f09e8f",
-          "#f6c5bc",
-          "#fcece9"
+          "#0c0b08",
+          "#262521",
+          "#44423c",
+          "#63615a",
+          "#84827b",
+          "#a7a59e",
+          "#cbc9c3",
+          "#efeeea"
+        ]
+      },
+      "alert-rose-light": {
+        "role": "error",
+        "displayName": "Alert Rose",
+        "canonical": "#C4243A",
+        "tonalRamp": [
+          "#1e0103",
+          "#4b030e",
+          "#7d091e",
+          "#b11b32",
+          "#d74b54",
+          "#f07e80",
+          "#ffb0af",
+          "#ffe1df"
         ]
       },
       "alert-slip-light": {
-        "role": "tertiary",
-        "displayName": "Errata Slip (light)",
-        "canonical": "#F8DED6",
+        "role": "error",
+        "displayName": "Alert Slip",
+        "canonical": "#FADADF",
         "tonalRamp": [
-          "#41180b",
-          "#762b14",
-          "#aa3e1d",
-          "#db532a",
-          "#e37d5e",
-          "#eca792",
-          "#f4cabe",
-          "#fbede9"
+          "#0f0a0a",
+          "#2c2224",
+          "#4c3d40",
+          "#6f5b5f",
+          "#927c7f",
+          "#b69ea2",
+          "#d9c3c6",
+          "#faeaec"
         ]
       },
       "on-alert-slip-light": {
+        "role": "error",
+        "displayName": "On Alert Slip",
+        "canonical": "#5C0C1A",
+        "tonalRamp": [
+          "#1c0204",
+          "#440f16",
+          "#6c292e",
+          "#8e4a4d",
+          "#ae6e70",
+          "#cb9596",
+          "#e6bebe",
+          "#ffe8e8"
+        ]
+      },
+      "concourse-ground-dark": {
+        "role": "neutral",
+        "displayName": "Night Concourse",
+        "canonical": "#121311",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#242524",
+          "#414240",
+          "#60625f",
+          "#818380",
+          "#a4a5a3",
+          "#c8c9c7",
+          "#eeefed"
+        ]
+      },
+      "concourse-raised-dark": {
+        "role": "neutral",
+        "displayName": "Raised Night",
+        "canonical": "#1B1C1A",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#252524",
+          "#414240",
+          "#60625f",
+          "#818380",
+          "#a4a5a3",
+          "#c8c9c7",
+          "#eeefed"
+        ]
+      },
+      "concourse-raised-high-dark": {
+        "role": "neutral",
+        "displayName": "Raised Night High",
+        "canonical": "#262724",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#252523",
+          "#41423f",
+          "#61625e",
+          "#82837f",
+          "#a4a5a2",
+          "#c8c9c6",
+          "#eeefed"
+        ]
+      },
+      "ink-dark": {
+        "role": "primary",
+        "displayName": "Concourse Chalk",
+        "canonical": "#F1F0EA",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262522",
+          "#43423e",
+          "#62615c",
+          "#83827d",
+          "#a6a5a0",
+          "#cac9c5",
+          "#efeeeb"
+        ]
+      },
+      "ink-muted-dark": {
+        "role": "neutral",
+        "displayName": "Muted Chalk",
+        "canonical": "#A3A198",
+        "tonalRamp": [
+          "#0c0b08",
+          "#262520",
+          "#44423b",
+          "#636159",
+          "#84827a",
+          "#a7a59d",
+          "#cbc9c2",
+          "#f0eee9"
+        ]
+      },
+      "rim-dark": {
+        "role": "neutral",
+        "displayName": "Night Rim",
+        "canonical": "#6E6D66",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262521",
+          "#43423c",
+          "#62615b",
+          "#84837b",
+          "#a6a59e",
+          "#cac9c3",
+          "#efefea"
+        ]
+      },
+      "hairline-dark": {
+        "role": "neutral",
+        "displayName": "Night Seam",
+        "canonical": "#2A2B28",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#252523",
+          "#41423f",
+          "#61625e",
+          "#82837f",
+          "#a4a5a2",
+          "#c8c9c7",
+          "#eeefed"
+        ]
+      },
+      "track-dark": {
+        "role": "neutral",
+        "displayName": "Night Track",
+        "canonical": "#2B2C29",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#252523",
+          "#41423f",
+          "#61625e",
+          "#82837f",
+          "#a4a5a2",
+          "#c8c9c7",
+          "#eeefed"
+        ]
+      },
+      "alert-rose-dark": {
+        "role": "error",
+        "displayName": "Alert Rose (dark)",
+        "canonical": "#FF5468",
+        "tonalRamp": [
+          "#1e0103",
+          "#4a0512",
+          "#7b1125",
+          "#ac263b",
+          "#dd4256",
+          "#ff6d79",
+          "#ffa3a8",
+          "#ffd9da"
+        ]
+      },
+      "alert-slip-dark": {
+        "role": "error",
+        "displayName": "Alert Slip (dark)",
+        "canonical": "#3A1419",
+        "tonalRamp": [
+          "#160607",
+          "#381b1e",
+          "#59373a",
+          "#7a5659",
+          "#9a787a",
+          "#ba9d9e",
+          "#d9c3c4",
+          "#f8ebeb"
+        ]
+      },
+      "on-alert-slip-dark": {
+        "role": "error",
+        "displayName": "On Alert Slip (dark)",
+        "canonical": "#FFD6DC",
+        "tonalRamp": [
+          "#10090a",
+          "#2e2123",
+          "#4f3c3f",
+          "#735a5d",
+          "#977a7e",
+          "#bb9ca0",
+          "#dec1c5",
+          "#fee8eb"
+        ]
+      },
+      "bar-dark": {
+        "role": "neutral",
+        "displayName": "Bar Black",
+        "canonical": "#000000",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "band-claude": {
+        "role": "secondary",
+        "displayName": "Claude Terracotta",
+        "canonical": "#E89A7B",
+        "tonalRamp": [
+          "#150703",
+          "#381d11",
+          "#5f3524",
+          "#88513b",
+          "#b07056",
+          "#d69277",
+          "#f3baa4",
+          "#ffe5d7"
+        ]
+      },
+      "band-codex": {
+        "role": "secondary",
+        "displayName": "Codex Green",
+        "canonical": "#3CCB9C",
+        "tonalRamp": [
+          "#001008",
+          "#002e1e",
+          "#005037",
+          "#007453",
+          "#149972",
+          "#46bd94",
+          "#87debb",
+          "#c8fce5"
+        ]
+      },
+      "band-gemini": {
+        "role": "secondary",
+        "displayName": "Gemini Blue",
+        "canonical": "#8DB8FF",
+        "tonalRamp": [
+          "#050b18",
+          "#16253e",
+          "#2b4267",
+          "#446192",
+          "#6083bc",
+          "#81a6e3",
+          "#abcbff",
+          "#dbf0ff"
+        ]
+      },
+      "band-copilot": {
+        "role": "secondary",
+        "displayName": "Copilot Violet",
+        "canonical": "#B79CFF",
+        "tonalRamp": [
+          "#0d0719",
+          "#281d41",
+          "#46366c",
+          "#675299",
+          "#8972c4",
+          "#ab94eb",
+          "#cebcff",
+          "#f1e7ff"
+        ]
+      },
+      "band-grok": {
+        "role": "secondary",
+        "displayName": "Grok Steel",
+        "canonical": "#99A1AE",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#22252a",
+          "#3e424a",
+          "#5c626b",
+          "#7c838e",
+          "#9ea5b1",
+          "#c4c9d3",
+          "#ebeff5"
+        ]
+      },
+      "line-claude-light": {
         "role": "tertiary",
-        "displayName": "Errata Ink (light)",
-        "canonical": "#5A1405",
+        "displayName": "Claude Light Line",
+        "canonical": "#C15F3C",
         "tonalRamp": [
-          "#481004",
-          "#821d07",
-          "#bc2a0a",
-          "#f23a12",
-          "#f56a4c",
-          "#f89a86",
-          "#fbc3b7",
-          "#feebe7"
+          "#180501",
+          "#401708",
+          "#6b2c15",
+          "#984527",
+          "#c36341",
+          "#df8d71",
+          "#f6b9a3",
+          "#ffe5d8"
         ]
       },
-      "sand-claude-dark": {
-        "role": "secondary",
-        "displayName": "Claude Ochre Sand (dark)",
-        "canonical": "#DDB061",
+      "line-codex-light": {
+        "role": "tertiary",
+        "displayName": "Codex Light Line",
+        "canonical": "#0A7F62",
         "tonalRamp": [
-          "#3f2d0e",
-          "#715118",
-          "#a47523",
-          "#d39831",
-          "#deb164",
-          "#e8cb96",
-          "#f1e0c0",
-          "#faf5ea"
+          "#000f09",
+          "#002d20",
+          "#004f3b",
+          "#007358",
+          "#3e9479",
+          "#75b49d",
+          "#a9d5c4",
+          "#ddf5eb"
         ]
       },
-      "sand-claude-light": {
-        "role": "secondary",
-        "displayName": "Claude Ochre Sand (light)",
-        "canonical": "#A8741A",
+      "line-gemini-light": {
+        "role": "tertiary",
+        "displayName": "Gemini Light Line",
+        "canonical": "#2F6FD6",
         "tonalRamp": [
-          "#422e0a",
-          "#775212",
-          "#ac771b",
-          "#de9b27",
-          "#e6b35c",
-          "#eecc91",
-          "#f5e0bd",
-          "#fcf5e9"
+          "#010a20",
+          "#07224f",
+          "#123e84",
+          "#235db9",
+          "#4480e1",
+          "#74a5f5",
+          "#a6cbff",
+          "#daf0ff"
         ]
       },
-      "sand-codex-dark": {
-        "role": "secondary",
-        "displayName": "Codex Jade Sand (dark)",
-        "canonical": "#5ED6B4",
+      "line-copilot-light": {
+        "role": "tertiary",
+        "displayName": "Copilot Light Line",
+        "canonical": "#8250DF",
         "tonalRamp": [
-          "#103d30",
-          "#1c6e57",
-          "#289f7d",
-          "#38cca2",
-          "#69d9b9",
-          "#99e5d0",
-          "#c2efe3",
-          "#ebfaf6"
+          "#0e0421",
+          "#2b1452",
+          "#4b2788",
+          "#6d3fbf",
+          "#8e62e8",
+          "#ad8ffc",
+          "#cebbff",
+          "#f1e7ff"
         ]
       },
-      "sand-codex-light": {
-        "role": "secondary",
-        "displayName": "Codex Jade Sand (light)",
-        "canonical": "#0B7A61",
+      "line-grok-light": {
+        "role": "tertiary",
+        "displayName": "Grok Light Line",
+        "canonical": "#55606E",
         "tonalRamp": [
-          "#064638",
-          "#0b7e64",
-          "#10b691",
-          "#1aeabb",
-          "#52efcc",
-          "#8af4dc",
-          "#b9f9ea",
-          "#e8fdf8"
+          "#090b0f",
+          "#20262c",
+          "#3a434d",
+          "#576270",
+          "#798390",
+          "#9ea6b0",
+          "#c4cad1",
+          "#eceff3"
         ]
       },
-      "sand-gemini-dark": {
-        "role": "secondary",
-        "displayName": "Gemini Violet Sand (dark)",
-        "canonical": "#A699FF",
+      "line-claude-dark": {
+        "role": "tertiary",
+        "displayName": "Claude Dark Line",
+        "canonical": "#E08B6B",
         "tonalRamp": [
-          "#0a004d",
-          "#12008a",
-          "#1900c7",
-          "#2505ff",
-          "#5a42ff",
-          "#9080ff",
-          "#bcb3ff",
-          "#e9e5ff"
+          "#160603",
+          "#3a1b0f",
+          "#633321",
+          "#8c4e36",
+          "#b66c51",
+          "#dc8f72",
+          "#f6b9a2",
+          "#ffe5d6"
         ]
       },
-      "sand-gemini-light": {
-        "role": "secondary",
-        "displayName": "Gemini Violet Sand (light)",
-        "canonical": "#5544C8",
+      "line-codex-dark": {
+        "role": "tertiary",
+        "displayName": "Codex Dark Line",
+        "canonical": "#3CCB9C",
         "tonalRamp": [
-          "#17113b",
-          "#291f6a",
-          "#3b2d9a",
-          "#4f3ec6",
-          "#7a6dd4",
-          "#a59ce2",
-          "#c9c4ee",
-          "#edebf9"
+          "#001008",
+          "#002e1e",
+          "#005037",
+          "#007453",
+          "#149972",
+          "#46bd94",
+          "#87debb",
+          "#c8fce5"
         ]
       },
-      "glass-cap-dark": {
-        "role": "neutral",
-        "displayName": "Glass Cap Metal (dark)",
-        "canonical": "#3B342C",
+      "line-gemini-dark": {
+        "role": "tertiary",
+        "displayName": "Gemini Dark Line",
+        "canonical": "#6FA8FF",
         "tonalRamp": [
-          "#2c2721",
-          "#4f463b",
-          "#726455",
-          "#948370",
-          "#aea293",
-          "#c9c0b6",
-          "#ded9d3",
-          "#f4f2f0"
+          "#030b1b",
+          "#0f2444",
+          "#214172",
+          "#3761a0",
+          "#5282cc",
+          "#72a6f4",
+          "#a2cbff",
+          "#d6f0ff"
         ]
       },
-      "glass-cap-light": {
-        "role": "neutral",
-        "displayName": "Glass Cap Metal (light)",
-        "canonical": "#4A453E",
+      "line-copilot-dark": {
+        "role": "tertiary",
+        "displayName": "Copilot Dark Line",
+        "canonical": "#A371F7",
         "tonalRamp": [
-          "#2a2723",
-          "#4b463f",
-          "#6c655b",
-          "#8d8477",
-          "#a9a298",
-          "#c5c0ba",
-          "#dcd9d5",
-          "#f3f2f1"
+          "#0f051f",
+          "#2c164c",
+          "#4c2c7d",
+          "#6f45af",
+          "#9263df",
+          "#b38bff",
+          "#d3b7ff",
+          "#f4e4ff"
+        ]
+      },
+      "line-grok-dark": {
+        "role": "tertiary",
+        "displayName": "Grok Dark Line",
+        "canonical": "#B4BFCC",
+        "tonalRamp": [
+          "#090b0e",
+          "#22252a",
+          "#3d4349",
+          "#5b626b",
+          "#7b838e",
+          "#9da6b1",
+          "#c2cad4",
+          "#eaeff5"
         ]
       }
     },
     "typographyMeta": {
+      "monumental": {
+        "displayName": "Monumental",
+        "purpose": "The pass stub's percent; drops to 46sp for three digits."
+      },
       "numeral": {
         "displayName": "Numeral",
-        "purpose": "Every percent in the app, one size; rank by weight and order."
+        "purpose": "Each band's percent; rolls in the direction it moved."
       },
       "headline-medium": {
-        "displayName": "Headline",
-        "purpose": "Top-level screen titles in the bench header."
+        "displayName": "Headline Medium",
+        "purpose": "Top-level screen titles in the header."
       },
       "headline-small": {
         "displayName": "Headline Small",
-        "purpose": "Nested screen titles and message-state titles."
+        "purpose": "Nested screen titles and message-state titles; the pass's % sign."
       },
       "title-large": {
-        "displayName": "Title",
-        "purpose": "Section headings, provider names, dialog titles."
+        "displayName": "Title Large",
+        "purpose": "Pass headline, section headings, dialog titles."
       },
-      "title-medium": {
-        "displayName": "Title Medium",
-        "purpose": "Emphasized values in label/value rows."
+      "band-title": {
+        "displayName": "Band Title",
+        "purpose": "Provider or window name on a band."
       },
       "body-large": {
         "displayName": "Body Large",
-        "purpose": "The dashboard verdict line."
+        "purpose": "Verdict sentence when no pass can be issued."
       },
       "body-medium": {
-        "displayName": "Body",
-        "purpose": "Explanatory text."
+        "displayName": "Body Medium",
+        "purpose": "Prose and dialog text."
       },
       "body-small": {
         "displayName": "Body Small",
-        "purpose": "Reset times, metadata, slip text."
+        "purpose": "Band meta lines, notes, errata text."
       },
       "label-large": {
-        "displayName": "Label",
-        "purpose": "Plate-button text, window labels, selector cells."
+        "displayName": "Label Large",
+        "purpose": "Plate button labels (SemiBold) and pass fact values."
       },
       "label-medium": {
-        "displayName": "Label Small",
-        "purpose": "Bench-bar tab labels, the \"left\" suffix."
+        "displayName": "Label Medium",
+        "purpose": "Tab labels, header note, rank numbers."
+      },
+      "field-label": {
+        "displayName": "Field Label",
+        "purpose": "Uppercase pass field names, column heads, alert tag, STALE stamp."
       }
     },
-    "shadows": [
-      {
-        "name": "glass-contact",
-        "value": "radial-gradient(ellipse at center, rgba(0,0,0,0.55), transparent) dark / rgba(0,0,0,0.18) light; 5dp oval under the glass",
-        "purpose": "The only shadow in the system, cast by each glass on the bench."
-      }
-    ],
+    "shadows": [],
     "motion": [
       {
-        "name": "ink-wash",
-        "value": "spring(stiffness=MediumLow); ink at 9% alpha",
-        "purpose": "Press feedback on every clickable, replacing the ripple."
+        "name": "band-fill",
+        "value": "spring(dampingRatio=0.62, stiffness=StiffnessLow)",
+        "purpose": "A band's fill slides to a new reading with slight overshoot; snaps when motionEnabled() is false."
       },
       {
-        "name": "control-spring",
-        "value": "spring(dampingRatio=0.55-0.62, stiffness=Medium/MediumLow)",
-        "purpose": "Toggle block, selector plate, slider needle, bench-bar rule."
-      },
-      {
-        "name": "tab-lift",
-        "value": "spring(dampingRatio=0.4, stiffness=Medium); -2dp",
-        "purpose": "Selected bench-bar glyph lift."
-      },
-      {
-        "name": "screen-slide",
-        "value": "slide 1/6 width, spring(dampingRatio=0.85, stiffness=MediumLow) + fade 180ms in / 140ms out",
-        "purpose": "Navigation transitions; Back reverses."
-      },
-      {
-        "name": "dialog-rise",
-        "value": "spring(dampingRatio=0.62, stiffness=MediumLow); from +48dp, scale 0.94",
-        "purpose": "Bench dialog entrance."
-      },
-      {
-        "name": "arrive",
-        "value": "spring(dampingRatio=0.7, stiffness=Low); +24dp, 60ms stagger",
-        "purpose": "Staggered entrance of dashboard blocks."
+        "name": "row-rerank",
+        "value": "LazyColumn animateItem()",
+        "purpose": "Re-ranked rows slide to their new place."
       },
       {
         "name": "numeral-roll",
-        "value": "vertical slide, spring(dampingRatio=0.7, stiffness=Low)",
-        "purpose": "Percents roll in from the direction they moved."
+        "value": "slideInVertically spring(dampingRatio=0.7, StiffnessLow) + fade",
+        "purpose": "A changed percent rolls in from the direction it moved."
       },
       {
-        "name": "sand-settle",
-        "value": "spring(dampingRatio=0.7, stiffness=VeryLow)",
-        "purpose": "Sand level moving to a new reading."
+        "name": "plate-slide",
+        "value": "spring(dampingRatio=0.62, stiffness=StiffnessMediumLow)",
+        "purpose": "Selector plate, sign-bar tab rule and dialog slip entrance."
       },
       {
-        "name": "glass-spin",
-        "value": "+360deg, spring(dampingRatio=0.55, stiffness=VeryLow), 300ms pause; lands upright",
-        "purpose": "A provider being re-read."
+        "name": "toggle",
+        "value": "spring(dampingRatio=0.55, stiffness=StiffnessMedium)",
+        "purpose": "Toggle block travel, stretching mid-way."
       },
       {
-        "name": "glass-flip",
-        "value": "+180deg, spring(dampingRatio=0.5, stiffness=Low), 260ms pause",
-        "purpose": "Turning glass while refreshing or loading."
+        "name": "ink-wash",
+        "value": "spring(StiffnessMediumLow), 9% ink",
+        "purpose": "Press feedback in place of the platform ripple."
       },
       {
-        "name": "grain-fall",
-        "value": "5 grains, period about 1.1s, accelerating (p squared)",
-        "purpose": "Live grains through every running glass."
-      },
-      {
-        "name": "sand-tilt",
-        "value": "gravity sensor, smoothing 0.15, clamped to 0.35 rad",
-        "purpose": "Sand surface levels as the phone tilts."
+        "name": "arrive",
+        "value": "spring(dampingRatio=0.7, StiffnessLow), 60ms stagger, 24dp rise",
+        "purpose": "One-time entrance of content blocks."
       },
       {
         "name": "reduced-motion",
-        "value": "ValueAnimator.areAnimatorsEnabled() == false",
-        "purpose": "Remove animations stills grains, tilt, spins, flips and entrances."
+        "value": "ValueAnimator.areAnimatorsEnabled()",
+        "purpose": "motionEnabled(): under Remove animations every band, plate and spinner lands at once."
       }
     ],
-    "breakpoints": [
-      {
-        "name": "phone",
-        "value": "single column, 20dp gutter"
-      }
-    ]
+    "breakpoints": []
   },
   "components": [
+    {
+      "name": "Sign Band",
+      "kind": "custom",
+      "refersTo": "sign-band",
+      "description": "One quota window: provider colour is what's left over the empty track, ranked on the board.",
+      "html": "<div class=\"ds-band\" tabindex=\"0\"><span class=\"ds-fill\" style=\"width:55%\"></span><span class=\"ds-tick\"></span><span class=\"ds-rank\">02</span><span class=\"ds-plate\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\"><path d=\"M4 20 20 4M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16\"/></svg></span><span class=\"ds-t\"><b>Codex</b><small>Current session · back in 4h 25m</small></span><span class=\"ds-pct\">55%</span></div>",
+      "css": ".ds-band{font-family:'Inter',system-ui,sans-serif;font-feature-settings:'tnum';position:relative;display:flex;align-items:center;gap:10px;min-height:56px;padding:9px 12px 9px 10px;background:#D9D7CF;color:#111111;cursor:pointer;} .ds-band .ds-fill{position:absolute;inset:0 auto 0 0;background:#3CCB9C} .ds-band>*:not(.ds-fill){position:relative} .ds-band .ds-rank{font-size:12px;font-weight:500;opacity:.7;width:26px} .ds-band .ds-t{flex:1} .ds-band b{display:block;font-size:15px;font-weight:700;line-height:20px} .ds-band small{font-size:12px;opacity:.78} .ds-band .ds-pct{font-size:30px;font-weight:700;letter-spacing:-.8px} .ds-band .ds-tick{position:absolute;left:30%;width:3px;height:100%;background:linear-gradient(#8A887F 0 9px,transparent 9px calc(100% - 9px),#8A887F 0)} .ds-band:hover{box-shadow:inset 0 0 0 999px rgba(17,17,17,.09)} .ds-band:focus-visible{outline:2px solid #111111;outline-offset:-2px} .ds-plate{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;background:#111111;flex:none}"
+    },
+    {
+      "name": "Changed Sign Band",
+      "kind": "custom",
+      "refersTo": "sign-band-changed",
+      "description": "A reading that moved since last seen: Sign Ink track in both themes, type in the band colour over it.",
+      "html": "<div class=\"ds-band-ch\" tabindex=\"0\"><span class=\"ds-fill\" style=\"width:40%\"></span><span class=\"ds-rank\">03</span><span class=\"ds-plate\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\"><path d=\"M4 20 20 4M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16\"/></svg></span><span class=\"ds-t\"><b>Codex</b><small>Weekly · changed · back Saturday</small></span><span class=\"ds-pct\">40%</span></div>",
+      "css": ".ds-band-ch{font-family:'Inter',system-ui,sans-serif;font-feature-settings:'tnum';position:relative;display:flex;align-items:center;gap:10px;min-height:56px;padding:9px 12px 9px 10px;background:#D9D7CF;color:#111111;cursor:pointer;background:#111111;color:#3CCB9C} .ds-band-ch .ds-fill{position:absolute;inset:0 auto 0 0;background:#3CCB9C} .ds-band-ch>*:not(.ds-fill){position:relative} .ds-band-ch .ds-rank{font-size:12px;font-weight:500;opacity:.7;width:26px} .ds-band-ch .ds-t{flex:1} .ds-band-ch b{display:block;font-size:15px;font-weight:700;line-height:20px} .ds-band-ch small{font-size:12px;opacity:.78} .ds-band-ch .ds-pct{font-size:30px;font-weight:700;letter-spacing:-.8px} .ds-band-ch .ds-tick{position:absolute;left:30%;width:3px;height:100%;background:linear-gradient(#8A887F 0 9px,transparent 9px calc(100% - 9px),#8A887F 0)} .ds-band-ch:hover{box-shadow:inset 0 0 0 999px rgba(17,17,17,.09)} .ds-band-ch:focus-visible{outline:2px solid #111111;outline-offset:-2px} .ds-plate{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;background:#111111;flex:none} .ds-band-ch .ds-rank,.ds-band-ch b{color:#111111}"
+    },
+    {
+      "name": "Stale Sign Band",
+      "kind": "custom",
+      "refersTo": "sign-band",
+      "description": "Last reading kept opaque, with a dashed rim frame, STALE stamp and 'read X ago'.",
+      "html": "<div class=\"ds-band-st\" tabindex=\"0\"><span class=\"ds-fill\" style=\"width:23%;background:#99A1AE\"></span><span class=\"ds-rank\">01</span><span class=\"ds-plate\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\"><path d=\"M4 20 20 4M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16\"/></svg></span><span class=\"ds-t\"><b>Grok <i class=\"ds-stamp\">STALE</i></b><small>Weekly · read 9 hours ago</small></span><span class=\"ds-pct\">23%</span></div>",
+      "css": ".ds-band-st{font-family:'Inter',system-ui,sans-serif;font-feature-settings:'tnum';position:relative;display:flex;align-items:center;gap:10px;min-height:56px;padding:9px 12px 9px 10px;background:#D9D7CF;color:#111111;cursor:pointer;outline:1.5px dashed #8A887F;outline-offset:-1.5px} .ds-band-st .ds-fill{position:absolute;inset:0 auto 0 0;background:#3CCB9C} .ds-band-st>*:not(.ds-fill){position:relative} .ds-band-st .ds-rank{font-size:12px;font-weight:500;opacity:.7;width:26px} .ds-band-st .ds-t{flex:1} .ds-band-st b{display:block;font-size:15px;font-weight:700;line-height:20px} .ds-band-st small{font-size:12px;opacity:.78} .ds-band-st .ds-pct{font-size:30px;font-weight:700;letter-spacing:-.8px} .ds-band-st .ds-tick{position:absolute;left:30%;width:3px;height:100%;background:linear-gradient(#8A887F 0 9px,transparent 9px calc(100% - 9px),#8A887F 0)} .ds-band-st:hover{box-shadow:inset 0 0 0 999px rgba(17,17,17,.09)} .ds-band-st:focus-visible{outline:2px solid #111111;outline-offset:-2px} .ds-plate{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;background:#111111;flex:none} .ds-stamp{font-style:normal;font-size:10px;font-weight:600;letter-spacing:1.3px;color:#C4243A;background:#ECEBE6;border:1px solid #C4243A;padding:1px 4px;margin-left:6px;vertical-align:middle}"
+    },
+    {
+      "name": "Boarding Pass",
+      "kind": "card",
+      "refersTo": "boarding-pass",
+      "description": "The limit that runs out next, in its band colour, with the percent on a perforated 124dp stub.",
+      "html": "<div class=\"ds-pass\" tabindex=\"0\"><div class=\"ds-pass-main\"><div class=\"ds-pass-h\"><span class=\"ds-plate\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\"><path d=\"M4 20 20 4M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16\"/></svg></span><b>Grok weekly runs out next</b></div><div class=\"ds-facts\"><span><i>PLAN</i>Plus</span><span><i>BACK</i>not shown</span><span><i>YOUR LINE</i>20% left</span></div><em class=\"ds-tag\">NEAR YOUR LINE</em></div><div class=\"ds-stub\"><i>LEFT</i><strong>23<sup>%</sup></strong></div></div>",
+      "css": ".ds-pass{font-family:'Inter',system-ui,sans-serif;font-feature-settings:'tnum';display:flex;background:#99A1AE;color:#111111;position:relative;cursor:pointer} .ds-pass-main{flex:1;padding:16px;display:flex;flex-direction:column;gap:14px;align-items:flex-start} .ds-pass-h{display:flex;gap:10px;align-items:center} .ds-pass-h b{font-size:20px;line-height:24px;font-weight:700;letter-spacing:-.3px} .ds-facts{display:flex;flex-wrap:wrap;gap:8px 18px} .ds-facts span{display:flex;flex-direction:column;font-size:14px;font-weight:500} .ds-pass i{font-style:normal;font-size:10px;font-weight:600;letter-spacing:1.3px;opacity:.72} .ds-tag{font-style:normal;font-size:10px;font-weight:600;letter-spacing:1.3px;background:#C4243A;color:#ECEBE6;padding:3px 6px} .ds-stub{width:124px;box-sizing:border-box;padding:14px 12px;display:flex;flex-direction:column;justify-content:center;border-left:2px dashed #111111} .ds-stub strong{font-size:64px;line-height:60px;font-weight:700;letter-spacing:-2.5px} .ds-stub sup{font-size:22px;letter-spacing:0;vertical-align:baseline} .ds-pass:hover{box-shadow:inset 0 0 0 999px rgba(17,17,17,.09)} .ds-pass:focus-visible{outline:2px solid #111111;outline-offset:2px} .ds-plate{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;background:#111111;flex:none}"
+    },
     {
       "name": "Filled Plate Button",
       "kind": "button",
       "refersTo": "plate-button-filled",
-      "description": "The one main action in a view: an ink plate with a bench-colored label.",
+      "description": "The one main action in a view: an ink plate with a ground-coloured label.",
       "html": "<button class=\"ds-plate-filled\">Connect an account</button>",
-      "css": ".ds-plate-filled{font-family:'Inter',system-ui,sans-serif;background:#EDE3D2;color:#14110E;border:none;border-radius:3px;min-height:48px;min-width:48px;padding:12px 22px;font-size:14px;font-weight:600;line-height:20px;cursor:pointer;transition:box-shadow .2s} .ds-plate-filled:hover{box-shadow:inset 0 0 0 100px rgba(20,17,14,.09)} .ds-plate-filled:active{box-shadow:inset 0 0 0 100px rgba(20,17,14,.18)} .ds-plate-filled:focus-visible{outline:2px solid #EDE3D2;outline-offset:2px}"
+      "css": ".ds-plate-filled{font-family:'Inter',system-ui,sans-serif;font-feature-settings:'tnum';background:#111111;color:#ECEBE6;border:none;border-radius:3px;min-height:48px;min-width:48px;padding:12px 22px;font-size:14px;font-weight:600;line-height:20px;cursor:pointer} .ds-plate-filled:hover{box-shadow:inset 0 0 0 99px rgba(236,235,230,.12)} .ds-plate-filled:active{box-shadow:inset 0 0 0 99px rgba(236,235,230,.2)} .ds-plate-filled:focus-visible{outline:2px solid #111111;outline-offset:2px}"
     },
     {
       "name": "Outline Plate Button",
       "kind": "button",
       "refersTo": "plate-button-outline",
-      "description": "Secondary action: ink hairline at 55% around an ink label.",
-      "html": "<button class=\"ds-plate-outline\">Sign out</button>",
-      "css": ".ds-plate-outline{font-family:'Inter',system-ui,sans-serif;background:transparent;color:#EDE3D2;border:1px solid rgba(237,227,210,.55);border-radius:3px;min-height:48px;padding:12px 22px;font-size:14px;font-weight:600;line-height:20px;cursor:pointer;transition:background .2s} .ds-plate-outline:hover{background:rgba(237,227,210,.09)} .ds-plate-outline:focus-visible{outline:2px solid #EDE3D2;outline-offset:0}"
+      "description": "Secondary action: a 1dp ink border at 55%.",
+      "html": "<button class=\"ds-plate-outline\">Reconnect</button>",
+      "css": ".ds-plate-outline{font-family:'Inter',system-ui,sans-serif;font-feature-settings:'tnum';background:transparent;color:#111111;border:1px solid rgba(17,17,17,.55);border-radius:3px;min-height:48px;padding:12px 22px;font-size:14px;font-weight:600;line-height:20px;cursor:pointer} .ds-plate-outline:hover{background:rgba(17,17,17,.09)} .ds-plate-outline:focus-visible{outline:2px solid #111111;outline-offset:0}"
     },
     {
       "name": "Quiet Plate Button",
       "kind": "button",
       "refersTo": "plate-button-quiet",
-      "description": "Minor action: underlined ink label, no plate.",
+      "description": "Minor action: plain SemiBold sign text, never underlined.",
       "html": "<button class=\"ds-plate-quiet\">Cancel</button>",
-      "css": ".ds-plate-quiet{font-family:'Inter',system-ui,sans-serif;background:transparent;color:#EDE3D2;border:none;border-radius:3px;min-height:48px;padding:12px;font-size:14px;font-weight:600;text-decoration:underline;cursor:pointer;transition:background .2s} .ds-plate-quiet:hover{background:rgba(237,227,210,.09)} .ds-plate-quiet:focus-visible{outline:2px solid #EDE3D2}"
+      "css": ".ds-plate-quiet{font-family:'Inter',system-ui,sans-serif;font-feature-settings:'tnum';background:transparent;color:#111111;border:none;border-radius:3px;min-height:48px;padding:12px;font-size:14px;font-weight:600;line-height:20px;text-decoration:none;cursor:pointer} .ds-plate-quiet:hover{background:rgba(17,17,17,.09)} .ds-plate-quiet:focus-visible{outline:2px solid #111111;outline-offset:0}"
     },
     {
-      "name": "Scale Selector",
-      "kind": "chip",
-      "refersTo": "scale-selector",
-      "description": "Engraved cells; an inverted ink plate slides to the chosen one.",
-      "html": "<div class=\"ds-scale\" role=\"radiogroup\"><button class=\"ds-scale-cell\" role=\"radio\" aria-checked=\"false\">System</button><button class=\"ds-scale-cell ds-on\" role=\"radio\" aria-checked=\"true\">Light</button><button class=\"ds-scale-cell\" role=\"radio\" aria-checked=\"false\">Dark</button></div>",
-      "css": ".ds-scale{display:flex;height:48px;width:320px;border:1px solid #8C7F6C;border-radius:3px;overflow:hidden;background:#14110E} .ds-scale-cell{font-family:'Inter',system-ui,sans-serif;flex:1;background:transparent;color:#EDE3D2;border:none;border-left:1px solid rgba(140,127,108,.5);font-size:14px;font-weight:500;cursor:pointer;transition:background .25s cubic-bezier(.34,1.4,.64,1),color .2s} .ds-scale-cell:first-child{border-left:none} .ds-scale-cell:hover{background:rgba(237,227,210,.09)} .ds-scale-cell.ds-on{background:#EDE3D2;color:#14110E;font-weight:600} .ds-scale-cell:focus-visible{outline:2px solid #EDE3D2;outline-offset:-2px}"
-    },
-    {
-      "name": "Glass Toggle",
-      "kind": "custom",
-      "refersTo": "glass-toggle",
-      "description": "A square-shouldered lever whose block springs across and fills with ink.",
-      "html": "<button class=\"ds-toggle\" role=\"switch\" aria-checked=\"true\"><span class=\"ds-toggle-block\"></span></button>",
-      "css": ".ds-toggle{position:relative;width:54px;height:32px;border:1.25px solid #8C7F6C;border-radius:3px;background:#29241E;cursor:pointer;padding:0} .ds-toggle-block{position:absolute;top:4px;left:26px;width:22px;height:22px;border-radius:2px;background:#EDE3D2;transition:left .35s cubic-bezier(.34,1.56,.64,1)} .ds-toggle[aria-checked=false]{background:transparent} .ds-toggle[aria-checked=false] .ds-toggle-block{left:4px;background:#14110E;box-shadow:inset 0 0 0 1.25px #8C7F6C} .ds-toggle:focus-visible{outline:2px solid #EDE3D2;outline-offset:2px}"
-    },
-    {
-      "name": "Bench Bar",
+      "name": "Sign Bar",
       "kind": "nav",
-      "refersTo": "bench-bar",
-      "description": "Three glyph tabs on the bench with a sliding ink rule.",
-      "html": "<nav class=\"ds-bar\"><a class=\"ds-tab ds-on\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\"><path d=\"M5.5 3.5h13M5.5 20.5h13M7.5 3.5C7.5 9 11 10 11 12s-3.5 3-3.5 8.5M16.5 3.5C16.5 9 13 10 13 12s3.5 3 3.5 8.5\"/><path d=\"M9 18.8l3-2.6 3 2.6z\" fill=\"currentColor\"/></svg>Usage</a><a class=\"ds-tab\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\"><circle cx=\"5\" cy=\"6\" r=\"1.7\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"5\" cy=\"12\" r=\"1.7\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"5\" cy=\"18\" r=\"1.7\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M9.5 6H20M9.5 12H20M9.5 18H20\"/></svg>Accounts</a><a class=\"ds-tab\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\"><path d=\"M3 15h18M4 15v3.5M8 15v3.5M12 15v3.5M16 15v3.5M20 15v3.5M14 4.5V15\"/><circle cx=\"14\" cy=\"5\" r=\"2.2\" fill=\"currentColor\" stroke=\"none\"/></svg>Settings</a></nav>",
-      "css": ".ds-bar{display:flex;width:360px;height:68px;background:#14110E;border-top:1px solid #3A332B} .ds-tab{font-family:'Inter',system-ui,sans-serif;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#AB9D88;font-size:12px;font-weight:500;position:relative;cursor:pointer;transition:color .2s} .ds-tab svg{transition:transform .3s cubic-bezier(.34,1.8,.64,1)} .ds-tab:hover{color:#EDE3D2} .ds-tab.ds-on{color:#EDE3D2;font-weight:600} .ds-tab.ds-on svg{transform:translateY(-2px)} .ds-tab.ds-on::before{content:'';position:absolute;top:0;width:28px;height:3px;background:#EDE3D2;border-radius:0 0 2px 2px} .ds-tab:focus-visible{outline:2px solid #EDE3D2;outline-offset:-2px}"
+      "refersTo": "sign-bar",
+      "description": "Black bottom bar: four drawn pictogram tabs, a sliding 28x3dp ink rule on the selected one.",
+      "html": "<nav class=\"ds-bar\"><a class=\"on\" href=\"#\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><rect x=\"3.5\" y=\"4\" width=\"18\" height=\"4\"/><rect x=\"3.5\" y=\"9\" width=\"12\" height=\"4\"/><rect x=\"3.5\" y=\"15\" width=\"7\" height=\"4\"/></svg>Usage</a><a href=\"#\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\"><path d=\"M3.5 20h17M4 6l5 5 4-2 3 6 4-10\"/></svg>History</a><a href=\"#\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\"><path d=\"M9.5 6H20M9.5 12H20M9.5 18H20\"/><circle cx=\"5\" cy=\"6\" r=\"1.2\"/><circle cx=\"5\" cy=\"12\" r=\"1.2\"/><circle cx=\"5\" cy=\"18\" r=\"1.2\"/></svg>Accounts</a><a href=\"#\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\"><path d=\"M3 15h18M4 15v3M8 15v3M12 15v3M16 15v3M20 15v3M14 5v10\"/><circle cx=\"14\" cy=\"5\" r=\"2\"/></svg>Settings</a></nav>",
+      "css": ".ds-bar{font-family:'Inter',system-ui,sans-serif;font-feature-settings:'tnum';display:flex;background:#111111;height:68px} .ds-bar a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#A3A198;text-decoration:none;font-size:12px;font-weight:500;position:relative;transition:transform .2s} .ds-bar a.on{color:#F6F5F1;font-weight:600} .ds-bar a.on svg{transform:translateY(-2px)} .ds-bar a.on::before{content:'';position:absolute;top:0;width:28px;height:3px;background:#F6F5F1;border-radius:0 0 2px 2px} .ds-bar a:hover{background:rgba(246,245,241,.09)} .ds-bar a:focus-visible{outline:2px solid #F6F5F1;outline-offset:-2px}"
     },
     {
       "name": "Errata Slip",
       "kind": "custom",
       "refersTo": "errata-slip",
-      "description": "A failed read hung under its glass: the one surface the alert color fills.",
-      "html": "<div class=\"ds-slip\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3.5l9 16H3z\"/><path d=\"M12 9.5V14\"/><circle cx=\"12\" cy=\"16.8\" r=\"1.1\" fill=\"currentColor\" stroke=\"none\"/></svg><span>Claude sign-in expired. Showing the last reading.</span><button>Sign in</button></div>",
-      "css": ".ds-slip{font-family:'Inter',system-ui,sans-serif;display:flex;align-items:center;width:340px;background:#3A1A12;color:#FFD9CF;border-radius:3px;padding:4px 4px 4px 12px} .ds-slip span{flex:1;padding:10px;font-size:12px;line-height:16px} .ds-slip button{font-family:'Inter',system-ui,sans-serif;background:transparent;color:#FFD9CF;border:none;min-height:48px;padding:0 12px;font-size:14px;font-weight:600;text-decoration:underline;cursor:pointer;border-radius:3px} .ds-slip button:hover{background:rgba(255,217,207,.09)} .ds-slip button:focus-visible{outline:2px solid #FFD9CF}"
-    },
-    {
-      "name": "Glass Reading (tall)",
-      "kind": "custom",
-      "refersTo": "glass-tall",
-      "description": "Signature: a quota window as a sand glass with its 40sp engraved numeral, label and reset.",
-      "html": "<div class=\"ds-reading\"><svg width=\"64\" height=\"148\" viewBox=\"0 0 64 148\" xmlns=\"http://www.w3.org/2000/svg\"><defs><linearGradient id=\"b\" x1=\"0\" x2=\"1\"><stop offset=\"0\" stop-color=\"#8C7F6C\" stop-opacity=\".16\"/><stop offset=\".3\" stop-color=\"#EDE3D2\" stop-opacity=\".05\"/><stop offset=\".7\" stop-color=\"#EDE3D2\" stop-opacity=\".05\"/><stop offset=\"1\" stop-color=\"#8C7F6C\" stop-opacity=\".16\"/></linearGradient><clipPath id=\"u\"><path d=\"M9 8H55C55 39 35 57 35 74H29C29 57 9 39 9 8Z\"/></clipPath><clipPath id=\"l\"><path d=\"M9 137H55C55 106 35 91 35 74H29C29 91 9 106 9 137Z\"/></clipPath></defs><ellipse cx=\"32\" cy=\"146\" rx=\"30\" ry=\"2.5\" fill=\"#000\" opacity=\".5\"/><path d=\"M9 8H55C55 39 35 57 35 74H29C29 57 9 39 9 8Z M9 137H55C55 106 35 91 35 74H29C29 91 9 106 9 137Z\" fill=\"url(#b)\"/><rect x=\"0\" y=\"16.1\" width=\"64\" height=\"57.9\" fill=\"#DDB061\" clip-path=\"url(#u)\"/><rect x=\"0\" y=\"128.9\" width=\"64\" height=\"8.1\" fill=\"#DDB061\" clip-path=\"url(#l)\"/><line x1=\"32\" y1=\"74\" x2=\"32\" y2=\"128.9\" stroke=\"#DDB061\" stroke-opacity=\".55\"/><path d=\"M9 8H55C55 39 35 57 35 74H29C29 57 9 39 9 8Z M9 137H55C55 106 35 91 35 74H29C29 91 9 106 9 137Z\" fill=\"none\" stroke=\"#8C7F6C\" stroke-width=\"1.25\"/><g stroke=\"#8C7F6C\" stroke-width=\"1.25\"><line x1=\"0\" x2=\"7\" y1=\"41\" y2=\"41\"/><line x1=\"0\" x2=\"7\" y1=\"27.3\" y2=\"27.3\"/><line x1=\"0\" x2=\"7\" y1=\"16.8\" y2=\"16.8\"/></g><line x1=\"0\" x2=\"64\" y1=\"37.9\" y2=\"37.9\" stroke=\"#FF6A4D\" stroke-width=\"1.25\" stroke-dasharray=\"3 2\"/><path d=\"M13.5 16C13.5 38 22 50 26 63\" fill=\"none\" stroke=\"#fff\" stroke-opacity=\".22\" stroke-width=\"2.2\" stroke-linecap=\"round\"/><rect x=\"0\" y=\"0\" width=\"64\" height=\"8\" rx=\"2.8\" fill=\"#3B342C\"/><rect x=\"0\" y=\"137\" width=\"64\" height=\"8\" rx=\"2.8\" fill=\"#3B342C\"/><line x1=\"2.4\" x2=\"61.6\" y1=\".5\" y2=\".5\" stroke=\"#6E6354\"/></svg><div class=\"ds-num\">77%<small>left</small></div><div class=\"ds-lab\">Weekly</div><div class=\"ds-reset\">Resets in 1d 13h</div></div>",
-      "css": ".ds-reading{background:#14110E;padding:20px;width:180px} .ds-reading svg{transition:transform .9s cubic-bezier(.34,1.3,.64,1)} .ds-reading:hover svg{transform:rotate(360deg)} .ds-num{font-family:'Barlow Condensed','Roboto Condensed',sans-serif;font-size:40px;line-height:42px;font-weight:600;letter-spacing:-.5px;color:#EDE3D2;font-variant-numeric:tabular-nums;margin-top:14px} .ds-num small{font-family:'Inter',system-ui,sans-serif;font-size:12px;font-weight:500;color:#AB9D88;margin-left:4px;letter-spacing:0} .ds-lab{font-family:'Inter',system-ui,sans-serif;font-size:14px;font-weight:500;color:#EDE3D2} .ds-reset{font-family:'Inter',system-ui,sans-serif;font-size:12px;color:#AB9D88}"
-    },
-    {
-      "name": "Bench Dialog",
-      "kind": "card",
-      "refersTo": "bench-dialog",
-      "description": "A bench slip that springs up from the table: raised tone, hairline rim, no shadow.",
-      "html": "<div class=\"ds-dialog\"><h3>Sign out of Codex?</h3><p>Its cached usage is replaced with a disconnected placeholder.</p><div class=\"ds-dialog-actions\"><button class=\"ds-q\">Cancel</button><button class=\"ds-f\">Sign out</button></div></div>",
-      "css": ".ds-dialog{background:#1E1A16;border:1px solid rgba(140,127,108,.6);border-radius:4px;padding:24px 12px 12px 24px;width:320px;animation:ds-rise .5s cubic-bezier(.34,1.4,.64,1)} @keyframes ds-rise{from{transform:translateY(48px) scale(.94);opacity:0}} .ds-dialog h3{font-family:'Barlow Condensed','Roboto Condensed',sans-serif;font-size:22px;line-height:26px;font-weight:600;color:#EDE3D2;margin:0 12px 14px 0} .ds-dialog p{font-family:'Inter',system-ui,sans-serif;font-size:14px;line-height:20px;color:#AB9D88;margin:0 12px 14px 0} .ds-dialog-actions{display:flex;justify-content:flex-end;gap:4px} .ds-dialog button{font-family:'Inter',system-ui,sans-serif;min-height:48px;border:none;border-radius:3px;font-size:14px;font-weight:600;cursor:pointer} .ds-q{background:transparent;color:#EDE3D2;text-decoration:underline;padding:0 12px} .ds-f{background:#EDE3D2;color:#14110E;padding:12px 22px} .ds-dialog button:focus-visible{outline:2px solid #EDE3D2;outline-offset:2px}"
+      "description": "A failed read hung on the board: the one alert-tinted surface, with a quiet Sign in.",
+      "html": "<div class=\"ds-slip\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#5C0C1A\" stroke-width=\"1.6\" stroke-linejoin=\"round\"><path d=\"M12 3.5 21 19.5H3z M12 9.5v4.5\"/></svg><span>Claude sign-in expired. Showing the last reading.</span><button>Sign in</button></div>",
+      "css": ".ds-slip{font-family:'Inter',system-ui,sans-serif;font-feature-settings:'tnum';display:flex;align-items:center;gap:10px;background:#FADADF;color:#5C0C1A;border-radius:3px;padding:4px 4px 4px 12px;font-size:12px;line-height:16px} .ds-slip span{flex:1;padding:10px 0} .ds-slip button{font-family:'Inter',system-ui,sans-serif;font-feature-settings:'tnum';background:none;border:none;color:#5C0C1A;font-size:14px;font-weight:600;min-height:48px;padding:12px;border-radius:3px;cursor:pointer} .ds-slip button:hover{background:rgba(92,12,26,.09)} .ds-slip button:focus-visible{outline:2px solid #5C0C1A}"
     }
   ],
   "narrative": {
-    "northStar": "The Running Glass",
-    "overview": "TokenWatch is a bench of blown sand glasses. Each quota window the provider reports is one glass: sand in the upper bulb is what is left, sand in the lower bulb is what is used, and refreshing turns the glass. The bench is smoked bronze in dark mode and cool porcelain in light mode; both are first-class. Glasses are drawn at runtime as premium objects (wall-gradient body, inner rim, curved highlight streaks, dark-metal caps, a soft contact shadow) and the sand is grained, dished in the upper bulb and heaped in the lower, in each provider's own color.\n\nThe feel is playful and premium: delightful to touch, expensive to look at. Play lives in physical motion (grains falling through every running glass, sand levelling with the phone's tilt, sprung flips, haptic ticks), never in decoration. Premium lives in restraint: one ink, hairline rules, one alert color held back, engraved condensed numerals. No stock Android or Material element is visible anywhere. Material 3 is invisible plumbing only (MaterialTheme as the token store, Scaffold layout, the PullToRefresh gesture, the Snackbar slot); every control the user sees is drawn by the app.\n\nDensity is a ruled rack, not a card grid. Sections and provider shelves are separated by one-pixel hairline rules on the bench; nothing floats in a container. Rank comes from glass size and order, never from shrinking a number.",
+    "northStar": "The Concourse Departures Board",
+    "overview": "TokenWatch is read the way a traveller reads a departures board: from across the room, in one glance, for one answer. The riskiest limit is issued as a boarding pass in its provider's band colour, with a perforated stub holding the percent left at 64sp. Below it, every quota window of every connected provider hangs as one sign band, ranked by what runs out first. A band's coloured length is what's left; the empty track behind it is what's been used. Nothing is a card, nothing floats, nothing glows.\n\nThe material is signage: a pale stone ground (light) or near-black ground (dark), black sign type, square black pictogram plates holding each provider's mark, flat panels and hairline seams. Colour carries identity. Each provider keeps its own band colour (Claude terracotta, Codex green, Gemini blue, Copilot violet, Grok steel), so the board reads by colour before the type is read. The one exception is alert rose, which is kept for alerts only.\n\nDensity is high but legible. Bands are at least 56dp tall with 6dp seams, figures are tabular so nothing jitters as readings update, and every row grows with large text instead of clipping. Motion has mass. Bands slide to new lengths on a spring with a little overshoot, and the board re-ranks rows in place. Under Remove animations, everything lands at once.",
     "keyCharacteristics": [
-      "Every quota window is a sand glass; percent left is the upper bulb, area-correct (sqrt mapping).",
-      "One ink (the text color) does every control job; provider sands are the only hues; vermilion means alert and nothing else.",
-      "Barlow Condensed engraved face for titles and numerals; Inter for prose; tabular figures everywhere.",
-      "Hairline rules instead of cards; flat bench with drawn objects on it.",
-      "Springs and haptics on every control; Remove animations stills all of it."
+      "One boarding pass for the limit that runs out next, then one ranked band per quota window.",
+      "Provider-coloured fill is what's left, and the empty track is what's used.",
+      "One face (bundled Inter), tabular figures everywhere.",
+      "Flat sign panels, hairline seams, square black pictogram plates; no cards, shadows or rings.",
+      "Alert rose only for past-line and near-line tags, the STALE stamp, alert ticks and failed-read slips.",
+      "Honest gaps: a missing reading shows \"–\" or \"unavailable\", never 0%."
     ],
     "rules": [
       {
-        "name": "The Held-Back Vermilion Rule",
-        "body": "The alert color appears only for alerts: the alert line, a past-the-line numeral, an errata slip. A screen with nothing past its line shows no vermilion at all.",
+        "name": "The Held-Back Rose Rule",
+        "body": "Alert rose fills a shape in two places only: the pass's PAST YOUR LINE / NEAR YOUR LINE / NEARLY OUT / LAST READING tag, and the errata slip under a failed read (in its slip tint). Elsewhere it is ink only: the STALE stamp's type and border, an alert tick once a reading is past the line, lapsed-connection status text, and the widget numeral past the line. It never decorates.",
         "section": "colors"
       },
       {
-        "name": "The One Ink Rule",
-        "body": "Controls are ink on bench or bench on ink. No control takes a provider sand or a third hue.",
+        "name": "The Own Colour Rule",
+        "body": "A provider is always its own band colour. Never use a shared brand accent or yellow in its place, and never recolour a band to show state. State is carried by the frame, the stamp, the tick and the changed-row inversion.",
         "section": "colors"
       },
       {
-        "name": "The Sand Is the Provider Rule",
-        "body": "A provider's color lives in its sand. Provider marks carry the provider's own artwork; the OpenAI mark is monochrome and follows the ink.",
+        "name": "The Changed Row Rule",
+        "body": "A row whose percent left moved by a point or more since the user last looked holds its track in Sign Ink in both themes, with its type in the band colour, until the user leaves the board. The fill still shows the band colour, with black type over it.",
         "section": "colors"
       },
       {
-        "name": "The One Numeral Rule",
-        "body": "Every percent is 40sp Barlow Condensed. Rank is carried by weight, glass size and order; a number is never shrunk to make it less important.",
+        "name": "The One Face Rule",
+        "body": "Inter is the only face. Hierarchy comes from weight, size and tracking. No second family, condensed face or system display font.",
         "section": "typography"
       },
       {
-        "name": "The Engraved Heading Rule",
-        "body": "Headings and numerals are Barlow Condensed; prose and controls are Inter. Never set a sentence in the condensed face.",
+        "name": "The Field Label Rule",
+        "body": "Uppercase tracked labels name a field on the pass, a board column, a tag or a stamp. Each one sits directly on the value it labels. Never use one as a decorative heading above a section.",
         "section": "typography"
       },
       {
-        "name": "The Flat Bench Rule",
-        "body": "Screens, rows, sections and dialogs cast no shadow. Only the glass casts a shadow, because it is the only object standing on the bench.",
+        "name": "The Seam, Not Shadow Rule",
+        "body": "If two things need separating, use a hairline or a gap of ground. A shadow, a card container or a ring gauge is never the answer.",
         "section": "elevation"
       }
     ],
     "dos": [
-      "**Do** show every quota window as a sand glass drawn with the shared glass routine, sand in the provider's color.",
-      "**Do** set every percent at the one 40sp Barlow Condensed numeral, with tabular figures, rolling in the direction it moved.",
-      "**Do** separate groups with a 1dp hairline rule on the bench and a 20dp gutter.",
-      "**Do** draw every visible control in the app's own vocabulary (plate buttons, glass toggle, scale selector, scale slider, bench bar, bench dialog, glyphs, ink wash) with 48dp targets and proper accessibility roles.",
-      "**Do** answer controls with springs and haptic ticks, and check `motionEnabled()` so Remove animations stills grains, tilt, spins, flips and entrances.",
-      "**Do** show stale readings as stale: dashed outline, half-strength sand, an errata slip."
+      "**Do** give every quota window its own band, ranked least-left first, and issue the pass for the top ranked band with a real reading.",
+      "**Do** fill bands from the left with what's left, in the provider's band colour, over the theme track.",
+      "**Do** keep stale bands opaque. Mark them with the dashed frame, the STALE stamp and \"read X ago\" instead of fading them.",
+      "**Do** hold a changed row's track in Sign Ink in both themes, with its type in the band colour, until the board has been seen.",
+      "**Do** show a missing reading as \"–\" or \"unavailable\", never 0%. Quota windows come from the provider as a list, and plan names come only from the page.",
+      "**Do** keep Sign out of a connected account only on the provider detail screen, behind a confirmation dialog. Accounts offers it only beside Reconnect once a sign-in has lapsed.",
+      "**Do** keep quiet plates as plain sign text without an underline.",
+      "**Do** put every band, plate and numeral on a spring, and gate it on `motionEnabled()` so it lands at once under Remove animations.",
+      "**Do** use tabular figures in every style, and let rows and pass facts grow or wrap at large text sizes rather than clip."
     ],
     "donts": [
-      "**Don't** let any stock Material or Android element show: no ripple, no stretch overscroll, no Material buttons, switches, sliders, segmented buttons, navigation bar, top app bar, dialogs or icon packs.",
-      "**Don't** use cards, elevated containers or surface shadows; only the glass casts a shadow.",
-      "**Don't** use the alert vermilion for anything but alerts.",
-      "**Don't** shrink a numeral to signal lower rank; use glass size, weight and order.",
-      "**Don't** fall back to a horizontal progress bar for usage.",
-      "**Don't** give controls a provider sand or a brand hue; controls are ink."
+      "**Don't** use cards, shadows, rings, ring gauges, thin progress bars or glass. Bands are flat sign panels separated by seams.",
+      "**Don't** use alert rose outside past/near-line tags, the STALE stamp, alert ticks, lapsed status text and the errata slip.",
+      "**Don't** fade a stale band's colour. Faded bands lose the contrast of their type.",
+      "**Don't** add a second typeface or download one. Inter is bundled and is the only face.",
+      "**Don't** use platform ripples, overscroll stretch or stock Material components where a drawn plate, glyph or band exists.",
+      "**Don't** add reasoning tokens to totals, or label subscription cost as anything but \"API-equivalent value\"."
     ]
   }
 }

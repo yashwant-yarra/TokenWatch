@@ -1,20 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The graphite bench, slightly lit from above. -->
+<!-- A black sign panel. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:pathData="M0,0h108v108h-108z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="radial"
-                android:centerX="54"
-                android:centerY="36"
-                android:gradientRadius="80"
-                android:startColor="#FF1F2225"
-                android:endColor="#FF0B0C0D" />
-        </aapt:attr>
-    </path>
+    <path android:fillColor="#FF111111" android:pathData="M0,0h108v108h-108z" />
 </vector>

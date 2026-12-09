@@ -59,12 +59,15 @@ data class UsagePageSpec(
                 "https://claude.ai/settings/usage",
                 setOf("claude.ai", "auth.anthropic.com", "appleid.apple.com") + GOOGLE_SIGN_IN,
                 // The plan ("Pro") sits under the "Your usage" heading, outside the quota block.
+                // Since 2026-12 each bar shows a bare percent ("Current session / Resets Thu 3:40 AM / 45%"), which is
+                // used: the page calls 10% of the week "on track ... with room to spare". Blocks may be divs, not sections.
                 extractionScript(
-                    "section",
+                    "section, div",
                     "current session|weekly|this week",
                     "Pro|Max",
                     headingPlanPattern = "your usage\\s+(pro|max)\\b",
                     accountScript = CLAUDE_ACCOUNT,
+                    barePercentIsUsed = true,
                 ),
             )
             AiProvider.CODEX -> UsagePageSpec(
@@ -256,6 +259,8 @@ data class UsagePageSpec(
             planPattern: String? = null,
             headingPlanPattern: String? = null,
             accountScript: String? = null,
+            /** Read "45%" with no "used" or "left" after it as used. Only for a page known to mean that. */
+            barePercentIsUsed: Boolean = false,
         ) = """
             (() => {
               $RESET_INSTANT
@@ -265,7 +270,7 @@ data class UsagePageSpec(
                   let current = node;
                   while (current && current !== document.body) {
                     const text = clean(current.innerText);
-                    if (text.length <= 500 && /\d+(?:\.\d+)?\s*%\s*(used|remaining|left)/i.test(text) && /resets?/i.test(text)) {
+                    if (text.length <= 500 && /\d+(?:\.\d+)?\s*%\s*(used|remaining|left)${if (barePercentIsUsed) "?" else ""}/i.test(text) && /resets?/i.test(text)) {
                       return {node: current, text};
                     }
                     current = current.parentElement;
@@ -283,13 +288,13 @@ data class UsagePageSpec(
                 const labels = [...block.text.matchAll(labelPattern)];
                 return labels.map((match, i) => ({label: match[0], text: block.text.slice(match.index + match[0].length, labels[i + 1]?.index ?? block.text.length)}));
               }).map(({label, text}) => {
-                const percent = text.match(/(\d+(?:\.\d+)?)\s*%\s*(used|remaining|left)/i);
+                const percent = text.match(/(\d+(?:\.\d+)?)\s*%\s*(used|remaining|left)${if (barePercentIsUsed) "?" else ""}/i);
                 return {
                   windowId: label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_${'$'}/g, ""),
                   label: /week/i.test(label) ? "Weekly" : "Current session",
                   windowType: /week/i.test(label) ? "WEEKLY" : "ROLLING_HOURS",
                   percent: percent ? Number(percent[1]) : null,
-                  percentMeaning: percent && !/used/i.test(percent[2]) ? "REMAINING" : "USED",
+                  percentMeaning: percent && percent[2] && !/used/i.test(percent[2]) ? "REMAINING" : "USED",
                   resetsAt: resetFrom(text)
                 };
               }).filter(window => window.percent !== null);

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:390px;height:844px;overflow:hidden;background:#0F1230;color:#E9E6DA;font:400 14px/20px Inter,sans-serif;position:relative}
+.sky{position:absolute;inset:0;background:radial-gradient(90% 40% at 80% 0%,#262B66 0%,#0F1230 70%)}
+.wrap{position:relative;padding:44px 20px 0}
+h1{font:700 26px/30px 'Libre Caslon Text',serif}
+.verdict{margin-top:10px;font:500 16px/22px Inter}
+.verdict b{color:#FF5468}
+.rule{height:1px;background:#2C3166;margin-top:18px}
+.row{border-bottom:1px solid #2C3166;padding:14px 0 16px}
+.name{font:700 17px/22px 'Libre Caslon Text',serif;display:flex;gap:8px;align-items:baseline}
+.name span{font:400 12px Inter;color:#9A9CC4}
+.moons{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px}
+.w{display:flex;gap:12px;align-items:center}
+.moon{width:56px;height:56px;border-radius:50%;flex:none;position:relative;background:#1E2250;box-shadow:inset 0 0 0 1px #3A3F7A}
+.lit{position:absolute;inset:0;border-radius:50%}
+.num{font:700 30px/30px 'Libre Caslon Text',serif;font-variant-numeric:tabular-nums lining-nums}
+.lab{font:500 13px/18px Inter}
+.rst{font-size:12px;color:#9A9CC4}
+.alert .num{color:#FF5468}
+.alert .moon{box-shadow:inset 0 0 0 1px #FF5468}
+.bar{position:absolute;left:0;right:0;bottom:0;height:76px;background:#0F1230;border-top:1px solid #2C3166;display:flex;justify-content:space-around;align-items:center;font:500 12px Inter;color:#9A9CC4}
+.bar div{text-align:center}.bar i{display:block;width:22px;height:22px;margin:0 auto 4px;border:1.5px solid currentColor;border-radius:50%}
+.bar .on{color:#E9E6DA}.bar .on i{background:linear-gradient(90deg,#E9E6DA 50%,transparent 50%)}
+</style></head><body><div class="sky"></div>
+<div class="wrap">
+  <h1>TokenWatch</h1>
+  <p class="verdict">Grok weekly is close to your line: <b>23% left</b>.</p>
+  <div class="rule"></div>
+  <div class="row alert">
+    <div class="name">Grok <span>Plus · read 7 min ago</span></div>
+    <div class="moons"><div class="w"><div class="moon"><div class="lit" style="background:linear-gradient(90deg,transparent 77%,#D8D5CA 77%)"></div></div><div><div class="num">23%</div><div class="lab">Weekly</div><div class="rst">No reset shown</div></div></div></div>
+  </div>
+  <div class="row">
+    <div class="name">Codex <span>read 7 min ago</span></div>
+    <div class="moons">
+      <div class="w"><div class="moon"><div class="lit" style="background:#3CCB9C"></div></div><div><div class="num">100%</div><div class="lab">Session</div><div class="rst">Full again in 4h 52m</div></div></div>
+      <div class="w"><div class="moon"><div class="lit" style="background:linear-gradient(90deg,transparent 33%,#3CCB9C 33%)"></div></div><div><div class="num">67%</div><div class="lab">Weekly</div><div class="rst">Full again Saturday</div></div></div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="name">Copilot <span>Copilot Pro · read 7 min ago</span></div>
+    <div class="moons"><div class="w"><div class="moon"><div class="lit" style="background:linear-gradient(90deg,transparent 32%,#A98BFF 32%)"></div></div><div><div class="num">68%</div><div class="lab">Monthly credits</div><div class="rst">Full again Jan 1</div></div></div></div>
+  </div>
+  <div class="row">
+    <div class="name">Gemini <span>Pro · read 7 min ago</span></div>
+    <div class="moons">
+      <div class="w"><div class="moon"><div class="lit" style="background:linear-gradient(90deg,transparent 3%,#6FA8FF 3%)"></div></div><div><div class="num">97%</div><div class="lab">Session</div><div class="rst">Full again in 1h 0m</div></div></div>
+      <div class="w"><div class="moon"><div class="lit" style="background:linear-gradient(90deg,transparent 5%,#6FA8FF 5%)"></div></div><div><div class="num">95%</div><div class="lab">Weekly</div><div class="rst">Full again in 23h</div></div></div>
+    </div>
+  </div>
+</div>
+<div class="bar"><div class="on"><i></i>Usage</div><div><i></i>History</div><div><i></i>Accounts</div><div><i></i>Settings</div></div>
+</body></html>

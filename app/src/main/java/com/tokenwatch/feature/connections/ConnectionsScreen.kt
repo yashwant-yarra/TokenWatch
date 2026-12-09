@@ -32,7 +32,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.tokenwatch.core.ui.components.Glyph
 import com.tokenwatch.core.ui.components.GlyphIcon
 import com.tokenwatch.core.ui.components.Rule
-import com.tokenwatch.core.ui.components.SandGlass
+import com.tokenwatch.core.ui.components.MiniBand
+import com.tokenwatch.core.ui.components.SignPlate
 import com.tokenwatch.core.ui.components.leftPercent
 import com.tokenwatch.core.ui.theme.ProviderColors
 import com.tokenwatch.core.ui.components.Arrive
@@ -163,11 +164,12 @@ private fun ConnectionCard(
                     role = Role.Button,
                     onClickLabel = if (disconnected) "Connect $name" else "Manage $name",
                 ) { if (disconnected) onConnect() else onManage() }
-                .padding(top = 18.dp, bottom = if (disconnected || lapsed) 18.dp else 0.dp),
+                // Signing out of a connected account lives on its own screen, behind a confirmation.
+                .padding(vertical = 18.dp),
             verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(Modifier.padding(top = 1.dp)) { ProviderMark(connection.provider, size = 24.dp) }
+            Box(Modifier.padding(top = 1.dp)) { SignPlate(connection.provider, size = 28.dp, muted = disconnected) }
             // Name, address and status read as one tight group.
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(name, style = MaterialTheme.typography.titleLarge)
@@ -184,29 +186,12 @@ private fun ConnectionCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = if (lapsed) MaterialTheme.colorScheme.error else muted,
                 )
-                if (!disconnected && !lapsed) {
-                    // Sign out stays with its account. Quiet plates carry their own inset (and a 48dp
-                    // target); pull it back so the label meets the text edge and sits close under the status.
-                    PlateButton(
-                        "Sign out",
-                        onDisconnect,
-                        Modifier.offset(x = (-12).dp, y = (-8).dp),
-                        style = PlateStyle.QUIET,
-                        color = muted,
-                    )
-                }
             }
-            // The account's live glasses, dashed when its sign-in has lapsed.
+            // The account's live bands, faded when its sign-in has lapsed.
             if (!disconnected && snapshot.quotaWindows.isNotEmpty()) {
-                Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     snapshot.quotaWindows.sortedBy { it.windowType }.forEach { window ->
-                        SandGlass(
-                            leftPercent = window.leftPercent,
-                            sand = ProviderColors.of(connection.provider),
-                            stale = lapsed || snapshot.lastFailure != null,
-                            width = 18.dp,
-                            height = 34.dp,
-                        )
+                        MiniBand(window.leftPercent, connection.provider, stale = lapsed || snapshot.lastFailure != null)
                     }
                 }
             }

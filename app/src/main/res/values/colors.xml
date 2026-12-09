@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Home-screen widgets; values mirror the app's light bench. -->
-    <color name="widget_background">#FFF7F8F7</color>
-    <color name="widget_text">#FF1C1A17</color>
-    <color name="widget_muted">#FF5C564D</color>
-    <color name="widget_glass">#FF8D877E</color>
-    <color name="widget_edge">#FFCBCEC9</color>
+    <!-- Home-screen widgets; values mirror the app's light concourse. -->
+    <color name="widget_background">#FFECEBE6</color>
+    <color name="widget_text">#FF111111</color>
+    <color name="widget_muted">#FF5B5A54</color>
+    <color name="widget_track">#FFD9D7CF</color>
+    <color name="widget_edge">#FFCFCDC5</color>
     <color name="widget_error">#FFC4243A</color>
 </resources>

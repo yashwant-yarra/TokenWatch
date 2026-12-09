@@ -7,7 +7,8 @@ const tpl = kt.split("private fun extractionScript(")[1].split(') = """')[1].spl
 const resetJs = kt.match(/val RESET_INSTANT = """([\s\S]*?)"""/)[1];
 // Fills the Kotlin string templates the way Kotlin would: "\\b" in Kotlin source is \b in JS.
 const fill = (e, value) => value ? e.replace(/\\\\/g, "\\").replace(/\$it/g, value) : "null";
-const script = (sel, pat, plan, headingPlan, account) => tpl
+const script = (sel, pat, plan, headingPlan, account, bare) => tpl
+  .replace(/\$\{if \(barePercentIsUsed\) "\?" else ""\}/g, bare ? "?" : "")
   .replace(/\$RESET_INSTANT/, () => resetJs)
   .replace(/\$\{accountScript \?: "null"\}/, () => account || "null")
   .replace(/\$\{planPattern\?\.let \{ "(.*)" \} \?: "null"\}/, (_, e) => fill(e, plan))
@@ -24,10 +25,10 @@ const el = (tag, ...kids) => {
 // `tags` is a selector list of tag names, like "p, strong".
 const all = (n, tags, out = []) => { if (tags.split(/\s*,\s*/).includes(n.tag)) out.push(n); n.kids.forEach(k => typeof k === "object" && all(k, tags, out)); return out; };
 // `extras` adds the document lookups an account reader uses (getElementById, querySelector).
-const run = (root, sel, pat, plan, headingPlan, account, extras = {}) => {
+const run = (root, sel, pat, plan, headingPlan, account, extras = {}, bare = false) => {
   body = root;
   global.document = { body, querySelectorAll: s => all(body, s), getElementById: () => null, querySelector: () => null, ...extras };
-  return JSON.parse(eval(script(sel, pat, plan, headingPlan, account)));
+  return JSON.parse(eval(script(sel, pat, plan, headingPlan, account, bare)));
 };
 // The account readers exactly as UsagePageSpec.kt writes them.
 const accountReader = name => {
@@ -73,6 +74,26 @@ if (require.main === module) {
   const w3 = c3.windows.find(w => w.label === "Weekly");
   assert.equal(w3.percent, 1);
   assert.equal(new Date(w3.resetsAt).getDay(), 3, "resets on a Wednesday");
+  // Claude (2026-12): bare percents, div blocks, and new "Limit resets" and "Usage credits" blocks beside the bars.
+  const c4 = run(el("body", el("div", el("h2", "Your usage"), el("span", "Pro"),
+    el("div", "On track. You should reach the Dec 16 reset with room to spare.",
+      el("div", "Current session", "Resets Thu 3:40 AM", "45%"),
+      el("div", "This week", "Resets Wednesday 4:30 AM", "10%")),
+    el("div", "Limit resets", "2 available", "Full reset · 2", "All expire Dec 16, 10:29 AM GMT+5:30", "Reset for free"),
+    el("div", "Usage credits", "Available for any task.", "$0"))),
+    "section, div", "current session|weekly|this week", "Pro|Max", "your usage\\s+(pro|max)\\b", null, {}, true);
+  console.log(JSON.stringify(c4));
+  assert.equal(c4.planName, "Pro");
+  assert.equal(c4.windows.length, 2);
+  const s4 = c4.windows.find(w => w.label === "Current session");
+  assert.equal(s4.percent, 45); assert.equal(s4.percentMeaning, "USED");
+  assert.equal(new Date(s4.resetsAt).getDay(), 4, "resets on a Thursday");
+  const w4 = c4.windows.find(w => w.label === "Weekly");
+  assert.equal(w4.windowId, "this_week", "same id as before, so history continues");
+  assert.equal(w4.percent, 10); assert.equal(w4.percentMeaning, "USED");
+  assert.equal(new Date(w4.resetsAt).getDay(), 3, "the week's reset, not the limit-reset expiry");
+  // Readers without the switch still ignore a bare percent.
+  assert.equal(run(el("body", el("div", el("div", "Current session", "Resets Thu 3:40 AM", "45%"))), "div", "current session").windows.length, 0);
   // Gemini: month-day reset without a year lands within the next year, not a year late.
   // Six days from today, written the way Gemini does ("Sep 24 4:37 PM"), so the test holds on any date.
   const soon = new Date(now + 6 * 864e5);

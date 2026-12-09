@@ -20,85 +20,80 @@ import com.tokenwatch.core.ui.components.InkWash
 
 val LocalIsDarkTheme = staticCompositionLocalOf { false }
 
-// Material roles mapped onto the bench. Primary is the glass ink itself, so filled buttons read as
-// engraved plates rather than a brand color; error is the held-back alert rose.
+// Material roles mapped onto the concourse. Primary is the sign ink itself, so filled buttons read as
+// black sign plates rather than a brand color; error is the held-back alert rose.
 private val DarkColors = darkColorScheme(
-    primary = Bench.DarkInk,
-    onPrimary = Bench.DarkGround,
-    primaryContainer = Bench.DarkRaisedHigh,
-    onPrimaryContainer = Bench.DarkInk,
-    secondary = Bench.DarkInkMuted,
-    onSecondary = Bench.DarkGround,
-    secondaryContainer = Bench.DarkRaisedHigh,
-    onSecondaryContainer = Bench.DarkInk,
-    tertiary = Bench.DarkInkMuted,
-    background = Bench.DarkGround,
-    onBackground = Bench.DarkInk,
-    surface = Bench.DarkGround,
-    onSurface = Bench.DarkInk,
-    surfaceVariant = Bench.DarkRaised,
-    onSurfaceVariant = Bench.DarkInkMuted,
-    surfaceContainerLowest = Bench.DarkGround,
-    surfaceContainerLow = Bench.DarkRaised,
-    surfaceContainer = Bench.DarkRaised,
-    surfaceContainerHigh = Bench.DarkRaisedHigh,
-    surfaceContainerHighest = Bench.DarkRaisedHigh,
-    outline = Bench.DarkGlass,
-    outlineVariant = Bench.DarkHairline,
-    error = Bench.DarkAlert,
-    onError = Bench.DarkGround,
-    errorContainer = Bench.DarkAlertSlip,
-    onErrorContainer = Bench.DarkOnAlertSlip,
-    inverseSurface = Bench.DarkInk,
-    inverseOnSurface = Bench.DarkGround,
+    primary = Concourse.DarkInk,
+    onPrimary = Concourse.DarkGround,
+    primaryContainer = Concourse.DarkRaisedHigh,
+    onPrimaryContainer = Concourse.DarkInk,
+    secondary = Concourse.DarkInkMuted,
+    onSecondary = Concourse.DarkGround,
+    secondaryContainer = Concourse.DarkRaisedHigh,
+    onSecondaryContainer = Concourse.DarkInk,
+    tertiary = Concourse.DarkInkMuted,
+    background = Concourse.DarkGround,
+    onBackground = Concourse.DarkInk,
+    surface = Concourse.DarkGround,
+    onSurface = Concourse.DarkInk,
+    surfaceVariant = Concourse.DarkRaised,
+    onSurfaceVariant = Concourse.DarkInkMuted,
+    surfaceContainerLowest = Concourse.DarkGround,
+    surfaceContainerLow = Concourse.DarkRaised,
+    surfaceContainer = Concourse.DarkRaised,
+    surfaceContainerHigh = Concourse.DarkRaisedHigh,
+    surfaceContainerHighest = Concourse.DarkRaisedHigh,
+    outline = Concourse.DarkRim,
+    outlineVariant = Concourse.DarkHairline,
+    error = Concourse.DarkAlert,
+    onError = Concourse.DarkGround,
+    errorContainer = Concourse.DarkAlertSlip,
+    onErrorContainer = Concourse.DarkOnAlertSlip,
+    inverseSurface = Concourse.DarkInk,
+    inverseOnSurface = Concourse.DarkGround,
 )
 
 private val LightColors = lightColorScheme(
-    primary = Bench.LightInk,
-    onPrimary = Bench.LightRaised,
-    primaryContainer = Bench.LightRaisedHigh,
-    onPrimaryContainer = Bench.LightInk,
-    secondary = Bench.LightInkMuted,
-    onSecondary = Bench.LightRaised,
-    secondaryContainer = Bench.LightRaisedHigh,
-    onSecondaryContainer = Bench.LightInk,
-    tertiary = Bench.LightInkMuted,
-    background = Bench.LightGround,
-    onBackground = Bench.LightInk,
-    surface = Bench.LightGround,
-    onSurface = Bench.LightInk,
-    surfaceVariant = Bench.LightRaised,
-    onSurfaceVariant = Bench.LightInkMuted,
-    surfaceContainerLowest = Bench.LightRaised,
-    surfaceContainerLow = Bench.LightRaised,
-    surfaceContainer = Bench.LightRaised,
-    surfaceContainerHigh = Bench.LightRaisedHigh,
-    surfaceContainerHighest = Bench.LightRaisedHigh,
-    outline = Bench.LightGlass,
-    outlineVariant = Bench.LightHairline,
-    error = Bench.LightAlert,
-    onError = Bench.LightRaised,
-    errorContainer = Bench.LightAlertSlip,
-    onErrorContainer = Bench.LightOnAlertSlip,
-    inverseSurface = Bench.LightInk,
-    inverseOnSurface = Bench.LightRaised,
+    primary = Concourse.LightInk,
+    onPrimary = Concourse.LightRaised,
+    primaryContainer = Concourse.LightRaisedHigh,
+    onPrimaryContainer = Concourse.LightInk,
+    secondary = Concourse.LightInkMuted,
+    onSecondary = Concourse.LightRaised,
+    secondaryContainer = Concourse.LightRaisedHigh,
+    onSecondaryContainer = Concourse.LightInk,
+    tertiary = Concourse.LightInkMuted,
+    background = Concourse.LightGround,
+    onBackground = Concourse.LightInk,
+    surface = Concourse.LightGround,
+    onSurface = Concourse.LightInk,
+    surfaceVariant = Concourse.LightRaised,
+    onSurfaceVariant = Concourse.LightInkMuted,
+    surfaceContainerLowest = Concourse.LightRaised,
+    surfaceContainerLow = Concourse.LightRaised,
+    surfaceContainer = Concourse.LightRaised,
+    surfaceContainerHigh = Concourse.LightRaisedHigh,
+    surfaceContainerHighest = Concourse.LightRaisedHigh,
+    outline = Concourse.LightRim,
+    outlineVariant = Concourse.LightHairline,
+    error = Concourse.LightAlert,
+    onError = Concourse.LightRaised,
+    errorContainer = Concourse.LightAlertSlip,
+    onErrorContainer = Concourse.LightOnAlertSlip,
+    inverseSurface = Concourse.LightInk,
+    inverseOnSurface = Concourse.LightRaised,
 )
 
-private val Inter = FontFamily(
+/** The one face: Inter, bundled. */
+val SignFace = FontFamily(
     Font(R.font.inter_regular, FontWeight.Normal),
     Font(R.font.inter_medium, FontWeight.Medium),
     Font(R.font.inter_semibold, FontWeight.SemiBold),
     Font(R.font.inter_bold, FontWeight.Bold),
 )
 
-/** Barlow Condensed: the engraved face of the glasses' numerals and scale marks. */
-val Engraved = FontFamily(
-    Font(R.font.barlow_condensed_medium, FontWeight.Medium),
-    Font(R.font.barlow_condensed_semibold, FontWeight.SemiBold),
-)
-
-private fun style(size: Int, line: Int, weight: FontWeight, tracking: Double = 0.0, family: FontFamily = Inter) = TextStyle(
-    fontFamily = family,
+private fun style(size: Int, line: Int, weight: FontWeight, tracking: Double = 0.0) = TextStyle(
+    fontFamily = SignFace,
     fontWeight = weight,
     fontSize = size.sp,
     lineHeight = line.sp,
@@ -107,18 +102,24 @@ private fun style(size: Int, line: Int, weight: FontWeight, tracking: Double = 0
     fontFeatureSettings = "tnum",
 )
 
-/** Every percent in the app uses this one size; rank comes from weight and order, never size. */
-val Numeral = style(40, 42, FontWeight.SemiBold, -0.5, Engraved)
+/** A band's percent: bold sign figures, tight like a gate number. */
+val Numeral = style(30, 32, FontWeight.Bold, -0.8)
 
-// Headings set in the engraved face, prose in Inter.
+/** The pass stub's percent: the one monumental figure on the screen. */
+val Monumental = style(64, 60, FontWeight.Bold, -2.5)
+
+/** Small caps-style field labels on the pass and the board's column heads. */
+val FieldLabel = style(10, 12, FontWeight.SemiBold, 1.3)
+
+// One sign face: Inter, set heavy for headings and figures, regular for prose.
 private val AppTypography = Typography(
-    displayLarge = style(56, 60, FontWeight.SemiBold, -0.5, Engraved),
-    displayMedium = style(46, 50, FontWeight.SemiBold, -0.4, Engraved),
-    displaySmall = style(38, 42, FontWeight.SemiBold, -0.3, Engraved),
-    headlineLarge = style(34, 38, FontWeight.SemiBold, -0.2, Engraved),
-    headlineMedium = style(30, 34, FontWeight.SemiBold, -0.2, Engraved),
-    headlineSmall = style(24, 28, FontWeight.SemiBold, -0.1, Engraved),
-    titleLarge = style(22, 26, FontWeight.SemiBold, 0.0, Engraved),
+    displayLarge = style(56, 60, FontWeight.Bold, -1.5),
+    displayMedium = style(46, 50, FontWeight.Bold, -1.2),
+    displaySmall = style(38, 42, FontWeight.Bold, -1.0),
+    headlineLarge = style(32, 36, FontWeight.Bold, -0.8),
+    headlineMedium = style(26, 30, FontWeight.Bold, -0.6),
+    headlineSmall = style(22, 26, FontWeight.Bold, -0.4),
+    titleLarge = style(20, 24, FontWeight.Bold, -0.3),
     titleMedium = style(16, 22, FontWeight.SemiBold, -0.1),
     titleSmall = style(14, 20, FontWeight.SemiBold),
     bodyLarge = style(16, 24, FontWeight.Normal),

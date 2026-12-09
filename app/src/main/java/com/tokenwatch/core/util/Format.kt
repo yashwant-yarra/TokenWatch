@@ -48,6 +48,10 @@ object Format {
         }
     }
 
+    /** The sign's wording of a reset: "back in 4h 52m", "back Saturday", "back Jan 1". */
+    fun backLabel(resetsAt: Instant, now: Instant, zone: ZoneId = ZoneId.systemDefault()): String =
+        resetLabel(resetsAt, now, zone).let { if (it.startsWith("Resets")) "back" + it.removePrefix("Resets") else "reset since this read" }
+
     fun ago(then: Instant, now: Instant): String {
         val d = Duration.between(then, now)
         val minutes = d.toMinutes()
