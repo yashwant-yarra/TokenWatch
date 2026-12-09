@@ -1,69 +1,86 @@
 ---
 name: TokenWatch
-description: Every quota window is a sand glass on a graphite or porcelain bench.
+description: A departures board for AI subscription limits, ranked by what runs out first.
 colors:
-  bench-ground-dark: "#0B0C0D"
-  bench-raised-dark: "#16181A"
-  bench-raised-high-dark: "#202326"
-  ink-dark: "#ECEEF0"
-  ink-muted-dark: "#8E949A"
-  glass-rim-dark: "#6E747A"
-  hairline-dark: "#24272A"
-  alert-dark: "#FF5468"
-  alert-slip-dark: "#3A1419"
-  on-alert-slip-dark: "#FFD6DC"
-  bench-ground-light: "#ECEEEC"
-  bench-raised-light: "#F7F8F7"
-  bench-raised-high-light: "#DFE2DF"
-  ink-light: "#1C1A17"
-  ink-muted-light: "#5C564D"
-  glass-rim-light: "#8D877E"
-  hairline-light: "#CBCEC9"
-  alert-light: "#C4243A"
+  concourse-ground-light: "#ECEBE6"
+  concourse-raised-light: "#F6F5F1"
+  concourse-raised-high-light: "#DEDCD5"
+  sign-ink: "#111111"
+  ink-muted-light: "#5B5A54"
+  rim-light: "#8A887F"
+  hairline-light: "#CFCDC5"
+  track-light: "#D9D7CF"
+  alert-rose-light: "#C4243A"
   alert-slip-light: "#FADADF"
   on-alert-slip-light: "#5C0C1A"
-  sand-claude-dark: "#E08B6B"
-  sand-claude-light: "#C15F3C"
-  sand-codex-dark: "#3CCB9C"
-  sand-codex-light: "#0A7F62"
-  sand-gemini-dark: "#6FA8FF"
-  sand-gemini-light: "#2F6FD6"
-  glass-cap-dark: "#2E3236"
-  glass-cap-light: "#4A453E"
+  concourse-ground-dark: "#121311"
+  concourse-raised-dark: "#1B1C1A"
+  concourse-raised-high-dark: "#262724"
+  ink-dark: "#F1F0EA"
+  ink-muted-dark: "#A3A198"
+  rim-dark: "#6E6D66"
+  hairline-dark: "#2A2B28"
+  track-dark: "#2B2C29"
+  alert-rose-dark: "#FF5468"
+  alert-slip-dark: "#3A1419"
+  on-alert-slip-dark: "#FFD6DC"
+  bar-dark: "#000000"
+  band-claude: "#E89A7B"
+  band-codex: "#3CCB9C"
+  band-gemini: "#8DB8FF"
+  band-copilot: "#B79CFF"
+  band-grok: "#99A1AE"
+  line-claude-light: "#C15F3C"
+  line-codex-light: "#0A7F62"
+  line-gemini-light: "#2F6FD6"
+  line-copilot-light: "#8250DF"
+  line-grok-light: "#55606E"
+  line-claude-dark: "#E08B6B"
+  line-codex-dark: "#3CCB9C"
+  line-gemini-dark: "#6FA8FF"
+  line-copilot-dark: "#A371F7"
+  line-grok-dark: "#B4BFCC"
 typography:
+  monumental:
+    fontFamily: "Inter"
+    fontSize: "64sp"
+    fontWeight: 700
+    lineHeight: "60sp"
+    letterSpacing: "-2.5sp"
+    fontFeature: "tnum"
   numeral:
-    fontFamily: "Barlow Condensed"
-    fontSize: "40sp"
-    fontWeight: 600
-    lineHeight: "42sp"
-    letterSpacing: "-0.5sp"
+    fontFamily: "Inter"
+    fontSize: "30sp"
+    fontWeight: 700
+    lineHeight: "32sp"
+    letterSpacing: "-0.8sp"
     fontFeature: "tnum"
   headline-medium:
-    fontFamily: "Barlow Condensed"
-    fontSize: "30sp"
-    fontWeight: 600
-    lineHeight: "34sp"
-    letterSpacing: "-0.2sp"
+    fontFamily: "Inter"
+    fontSize: "26sp"
+    fontWeight: 700
+    lineHeight: "30sp"
+    letterSpacing: "-0.6sp"
     fontFeature: "tnum"
   headline-small:
-    fontFamily: "Barlow Condensed"
-    fontSize: "24sp"
-    fontWeight: 600
-    lineHeight: "28sp"
-    letterSpacing: "-0.1sp"
+    fontFamily: "Inter"
+    fontSize: "22sp"
+    fontWeight: 700
+    lineHeight: "26sp"
+    letterSpacing: "-0.4sp"
     fontFeature: "tnum"
   title-large:
-    fontFamily: "Barlow Condensed"
-    fontSize: "22sp"
-    fontWeight: 600
-    lineHeight: "26sp"
-    fontFeature: "tnum"
-  title-medium:
     fontFamily: "Inter"
-    fontSize: "16sp"
-    fontWeight: 600
-    lineHeight: "22sp"
-    letterSpacing: "-0.1sp"
+    fontSize: "20sp"
+    fontWeight: 700
+    lineHeight: "24sp"
+    letterSpacing: "-0.3sp"
+    fontFeature: "tnum"
+  band-title:
+    fontFamily: "Inter"
+    fontSize: "15sp"
+    fontWeight: 700
+    lineHeight: "20sp"
     fontFeature: "tnum"
   body-large:
     fontFamily: "Inter"
@@ -95,237 +112,254 @@ typography:
     fontWeight: 500
     lineHeight: "16sp"
     fontFeature: "tnum"
+  field-label:
+    fontFamily: "Inter"
+    fontSize: "10sp"
+    fontWeight: 600
+    lineHeight: "12sp"
+    letterSpacing: "1.3sp"
+    fontFeature: "tnum"
 rounded:
+  sign: "0dp"
   hair: "2dp"
   plate: "3dp"
   slip: "4dp"
   widget: "20dp"
 spacing:
-  gutter: "20dp"
+  board-gutter: "16dp"
+  header-gutter: "20dp"
+  band-gap: "6dp"
+  pass-gap: "14dp"
+  band-inset: "10dp 12dp 9dp"
   section-top: "18dp"
   section-bottom: "26dp"
-  stack: "14dp"
-  rack-gap: "16dp"
-  glass-gap: "12dp"
-  shelf-bottom: "24dp"
+  touch: "48dp"
 components:
+  sign-band:
+    backgroundColor: "{colors.track-light}"
+    textColor: "{colors.sign-ink}"
+    typography: "{typography.numeral}"
+    rounded: "{rounded.sign}"
+    height: "56dp"
+  sign-band-changed:
+    backgroundColor: "{colors.sign-ink}"
+    textColor: "{colors.band-codex}"
+    rounded: "{rounded.sign}"
+    height: "56dp"
+  boarding-pass:
+    backgroundColor: "{colors.band-grok}"
+    textColor: "{colors.sign-ink}"
+    typography: "{typography.monumental}"
+    rounded: "{rounded.sign}"
+    padding: "16dp"
+  pictogram-plate:
+    backgroundColor: "{colors.sign-ink}"
+    rounded: "{rounded.sign}"
+    size: "26dp"
+  alert-tag:
+    backgroundColor: "{colors.alert-rose-light}"
+    textColor: "{colors.concourse-ground-light}"
+    typography: "{typography.field-label}"
+    rounded: "{rounded.sign}"
+    padding: "3dp 6dp"
+  stale-stamp:
+    backgroundColor: "{colors.concourse-ground-light}"
+    textColor: "{colors.alert-rose-light}"
+    typography: "{typography.field-label}"
+    rounded: "{rounded.sign}"
+    padding: "1dp 4dp"
   plate-button-filled:
-    backgroundColor: "{colors.ink-dark}"
-    textColor: "{colors.bench-ground-dark}"
+    backgroundColor: "{colors.sign-ink}"
+    textColor: "{colors.concourse-ground-light}"
     typography: "{typography.label-large}"
     rounded: "{rounded.plate}"
     padding: "12dp 22dp"
     height: "48dp"
   plate-button-outline:
-    textColor: "{colors.ink-dark}"
+    textColor: "{colors.sign-ink}"
     typography: "{typography.label-large}"
     rounded: "{rounded.plate}"
     padding: "12dp 22dp"
     height: "48dp"
   plate-button-quiet:
-    textColor: "{colors.ink-dark}"
+    textColor: "{colors.sign-ink}"
     typography: "{typography.label-large}"
     rounded: "{rounded.plate}"
     padding: "12dp 12dp"
     height: "48dp"
-  scale-selector:
-    textColor: "{colors.ink-dark}"
-    typography: "{typography.label-large}"
-    rounded: "{rounded.plate}"
-    height: "48dp"
-  scale-selector-selected:
-    backgroundColor: "{colors.ink-dark}"
-    textColor: "{colors.bench-ground-dark}"
-  glass-toggle:
-    rounded: "{rounded.plate}"
-    width: "54dp"
-    height: "32dp"
-  glass-toggle-on:
-    backgroundColor: "{colors.bench-raised-high-dark}"
-  errata-slip:
-    backgroundColor: "{colors.alert-slip-dark}"
-    textColor: "{colors.on-alert-slip-dark}"
-    typography: "{typography.body-small}"
-    rounded: "{rounded.plate}"
-    padding: "4dp 4dp 4dp 12dp"
-  bench-dialog:
-    backgroundColor: "{colors.bench-raised-dark}"
-    textColor: "{colors.ink-dark}"
-    rounded: "{rounded.slip}"
-    padding: "24dp 12dp 12dp 24dp"
-  bench-header:
-    backgroundColor: "{colors.bench-ground-dark}"
-    typography: "{typography.headline-medium}"
-    height: "64dp"
-  bench-bar:
-    backgroundColor: "{colors.bench-ground-dark}"
-    textColor: "{colors.ink-muted-dark}"
+  sign-bar:
+    backgroundColor: "{colors.sign-ink}"
+    textColor: "{colors.concourse-raised-light}"
     typography: "{typography.label-medium}"
     height: "68dp"
-  bench-bar-selected:
+  sign-bar-dark:
+    backgroundColor: "{colors.bar-dark}"
     textColor: "{colors.ink-dark}"
-  glass-tall:
-    width: "64dp"
-    height: "148dp"
-  glass-compact:
-    width: "34dp"
-    height: "72dp"
-  glass-mini:
-    width: "18dp"
-    height: "34dp"
+    typography: "{typography.label-medium}"
+    height: "68dp"
+  errata-slip:
+    backgroundColor: "{colors.alert-slip-light}"
+    textColor: "{colors.on-alert-slip-light}"
+    typography: "{typography.body-small}"
+    rounded: "{rounded.plate}"
 ---
 
 # Design System: TokenWatch
 
 ## Overview
 
-**Creative North Star: "The Running Glass"**
+**Creative North Star: "The Concourse Departures Board"**
 
-TokenWatch is a bench of blown sand glasses. Each quota window the provider reports is one glass: sand in the upper bulb is what is left, sand in the lower bulb is what is used, and refreshing turns the glass. The bench is neutral graphite in dark mode (no warm cast) and cool porcelain in light mode; both are first-class. Glasses are drawn at runtime as premium objects (wall-gradient body, inner rim, curved highlight streaks, dark-metal caps, a soft contact shadow) and the sand is grained, dished in the upper bulb and heaped in the lower, in each provider's own color.
+TokenWatch is read the way a traveller reads a departures board: from across the room, in one glance, for one answer. The riskiest limit is issued as a boarding pass in its provider's band colour, with a perforated stub holding the percent left at 64sp. Below it, every quota window of every connected provider hangs as one sign band, ranked by what runs out first. A band's coloured length is what's left; the empty track behind it is what's been used. Nothing is a card, nothing floats, nothing glows.
 
-The feel is playful and premium: delightful to touch, expensive to look at. Play lives in physical motion (grains falling through every running glass, sand levelling with the phone's tilt, sprung flips, haptic ticks), never in decoration. Premium lives in restraint: one ink, hairline rules, one alert color held back, engraved condensed numerals. No stock Android or Material element is visible anywhere. Material 3 is invisible plumbing only (MaterialTheme as the token store, Scaffold layout, the PullToRefresh gesture, the Snackbar slot); every control the user sees is drawn by the app.
+The material is signage: a pale stone ground (light) or near-black ground (dark), black sign type, square black pictogram plates holding each provider's mark, flat panels and hairline seams. Colour carries identity. Each provider keeps its own band colour (Claude terracotta, Codex green, Gemini blue, Copilot violet, Grok steel), so the board reads by colour before the type is read. The one exception is alert rose, which is kept for alerts only.
 
-Density is a ruled rack, not a card grid. Sections and provider shelves are separated by one-pixel hairline rules on the bench; nothing floats in a container. Rank comes from glass size and order, never from shrinking a number.
+Density is high but legible. Bands are at least 56dp tall with 6dp seams, figures are tabular so nothing jitters as readings update, and every row grows with large text instead of clipping. Motion has mass. Bands slide to new lengths on a spring with a little overshoot, and the board re-ranks rows in place. Under Remove animations, everything lands at once.
 
 **Key Characteristics:**
-- Every quota window is a sand glass; percent left is the upper bulb, area-correct (sqrt mapping).
-- One ink (the text color) does every control job; provider sands are the only hues; rose red means alert and nothing else.
-- Barlow Condensed engraved face for titles and numerals; Inter for prose; tabular figures everywhere.
-- Hairline rules instead of cards; flat bench with drawn objects on it.
-- Springs and haptics on every control; Remove animations stills all of it.
+- One boarding pass for the limit that runs out next, then one ranked band per quota window.
+- Provider-coloured fill is what's left, and the empty track is what's used.
+- One face (bundled Inter), tabular figures everywhere.
+- Flat sign panels, hairline seams, square black pictogram plates; no cards, shadows or rings.
+- Alert rose only for past-line and near-line tags, the STALE stamp, alert ticks and failed-read slips.
+- Honest gaps: a missing reading shows "–" or "unavailable", never 0%.
 
 ## Colors
 
-A neutral bench in two grounds (graphite and porcelain), one ink per ground, three provider sands, and one rose red held in reserve.
+A neutral stone-and-black signage palette with five provider band colours that carry identity, and one rose kept back for alerts.
 
 ### Primary
-- **Glass Ink** (`ink-dark` / `ink-light`): the text color and the app's only control color. Filled plate buttons, the selected scale-selector plate, the toggle block when on, the slider needle, the bench-bar rule and the focus ring are all ink. Mapped to Material `primary` and `onSurface`, so a "filled" control reads as an engraved plate rather than a brand color.
+- **Sign Ink** (sign-ink): Black type on every band and on the pass, the pictogram plate behind every provider mark, the track of a changed row, and the light theme's text, filled buttons and bottom bar. It is the same black in both themes wherever it sits on a band or plate.
+- **Concourse Chalk** (ink-dark): The dark theme's text, filled-button plate and the bar's selected tab.
 
-### Secondary
-- **Provider Sands** (`sand-claude-*` terracotta, `sand-codex-*` OpenAI green, `sand-gemini-*` Gemini blue, each the provider's own brand hue): the sand inside a provider's glasses and nothing else. Each has a dark-ground and light-ground value tuned for contrast on its bench. Never used for text, controls or fills outside a glass.
+### Secondary: provider bands
+- **Claude Terracotta** (band-claude), **Codex Green** (band-codex), **Gemini Blue** (band-gemini), **Copilot Violet** (band-copilot), **Grok Steel** (band-grok): The fill of each sign band, the whole boarding pass, the mini bands on Accounts, the widget bands, and the launcher icon's bands. They are identical in both themes and light enough that Sign Ink reads on them at 7:1 or better. Grok's mark is black and white, so its band is steel.
 
-### Tertiary
-- **Alert Rose** (`alert-dark` / `alert-light`): the user's alert line once a window is within 10 points of it or past it (dashed, across and past the upper bulb; rim ink until then), a percent numeral once its window is past the line, and the errata slip (`alert-slip-*` ground with `on-alert-slip-*` text), the one place it fills a surface. Mapped to Material `error`.
+### Tertiary: provider lines
+- **Provider lines** (line-*-light / line-*-dark): Each provider's brand hue, tuned per ground for at least 3:1. They are used only for lines and marks drawn directly on the ground, such as the history chart. Never use a line colour as a band fill, or a band colour as a line on the ground.
 
 ### Neutral
-- **Graphite Bench** (`bench-ground-dark`) / **Porcelain Bench** (`bench-ground-light`): the screen ground, header and bench bar, window and splash.
-- **Raised Bench** (`bench-raised-*`, `bench-raised-high-*`): dialog slips, the toggle's on-state well, and the widget ground in light mode.
-- **Muted Ink** (`ink-muted-*`): secondary text, unselected bench-bar tabs, reset captions, chevrons.
-- **Glass Rim** (`glass-rim-*`): glass outlines and graduations, toggle and selector borders, slider scale. Mapped to Material `outline`.
-- **Hairline** (`hairline-*`): every Rule between sections and shelves, and the widget edge. Mapped to `outlineVariant`.
-- **Glass Cap** (`glass-cap-*`): the solid metal caps a glass stands between.
+- **Concourse Ground** (concourse-ground-light / concourse-ground-dark): Screen background, the header and the pass's punched notches.
+- **Raised** / **Raised High** (concourse-raised-* / concourse-raised-high-*): Dialog slips and the toggle's lit body. The light raised tone is also the text colour on the light sign bar.
+- **Track** (track-light / track-dark): The empty part of every band (what's used), plus the mini-band and spinner tracks.
+- **Ink Muted** (ink-muted-light / ink-muted-dark): Secondary text, column heads, the header's "all read … ago" note, and unselected tabs (the dark muted tone is used on both bars).
+- **Rim** (rim-light / rim-dark): Alert ticks while clear, dashed frames, outline plates and selector borders.
+- **Hairline** (hairline-light / hairline-dark): The 1dp seam between sections.
+- **Bar Black** (bar-dark): The dark theme's bottom sign bar. The light theme's bar is Sign Ink.
+- **Alert Rose** (alert-rose-light / alert-rose-dark), **Alert Slip** and **On Alert Slip** (alert-slip-* / on-alert-slip-*): See the rule below.
 
 ### Named Rules
-**The Held-Back Alert Rule.** The alert color appears only for alerts: the alert line, a past-the-line numeral, an errata slip. A screen with nothing near or past its line shows no alert red at all: alert lines stay rim ink until the sand comes within 10 points of them. It is rose, not vermilion, so it never reads as Claude's terracotta sand.
+**The Held-Back Rose Rule.** Alert rose fills a shape in two places only: the pass's PAST YOUR LINE / NEAR YOUR LINE / NEARLY OUT / LAST READING tag, and the errata slip under a failed read (in its slip tint). Elsewhere it is ink only: the STALE stamp's type and border, an alert tick once a reading is past the line, lapsed-connection status text, and the widget numeral past the line. It never decorates.
 
-**The One Ink Rule.** Controls are ink on bench or bench on ink. No control takes a provider sand or a third hue.
+**The Own Colour Rule.** A provider is always its own band colour. Never use a shared brand accent or yellow in its place, and never recolour a band to show state. State is carried by the frame, the stamp, the tick and the changed-row inversion.
 
-**The Sand Is the Provider Rule.** A provider's color lives in its sand. Provider marks carry the provider's own artwork; the OpenAI mark is monochrome and follows the ink.
+**The Changed Row Rule.** A row whose percent left moved by a point or more since the user last looked holds its track in Sign Ink in both themes, with its type in the band colour, until the user leaves the board. The fill still shows the band colour, with black type over it.
 
 ## Typography
 
-**Display Font:** Barlow Condensed (Medium 500, SemiBold 600; bundled, OFL)
-**Body Font:** Inter (Regular, Medium, SemiBold, Bold; bundled)
+**Display Font:** Inter (bundled: Regular, Medium, SemiBold, Bold)
+**Body Font:** Inter
+**Label/Mono Font:** Inter, with tabular figures (`tnum`) on every style
 
-**Character:** Barlow Condensed is the engraved face of the glasses' numerals and scale marks: tall, narrow, instrument-like. Inter carries every sentence. All styles set `tnum` so percents and countdowns never shift as they update.
+**Character:** One sign face, set heavy and tight for titles and figures and regular for prose, like a gate board's lettering. Figures are tabular everywhere, so percentages and countdowns never shift width as they update.
 
 ### Hierarchy
-- **Numeral** (Barlow Condensed 600, 40sp/42sp, -0.5sp): every percent in the app, at one size. The lead (tall) glass sets it SemiBold; compact glasses set it Medium. It rolls vertically in the direction the value moved.
-- **Headline** (Barlow Condensed 600, 30sp top-level / 24sp nested): screen titles in the bench header; 24sp also titles message states.
-- **Title** (Barlow Condensed 600, 22sp/26sp): section headings, provider names on shelves, dialog titles.
-- **Body** (Inter 400, 16/14/12sp): the dashboard verdict line (16sp), explanatory text (14sp), reset times, metadata and slip text (12sp).
-- **Label** (Inter 500, 14sp/12sp): plate-button text (set SemiBold), window labels, selector cells, bench-bar tab labels, the "left" suffix beside a numeral.
+- **Monumental** (700, 64sp/60sp, -2.5sp): The pass stub's percent, the one monumental figure on screen. It drops to 46sp when three digits must fit the 124dp stub, and the "%" is set in headline-small beside it.
+- **Numeral** (700, 30sp/32sp, -0.8sp): Each band's percent, right-aligned. It rolls vertically in the direction the value moved.
+- **Headline** (700, 26sp top-level / 22sp nested): Screen titles in the header and message-state titles.
+- **Title Large** (700, 20sp/24sp, -0.3sp): The pass headline ("Codex weekly runs out next", with balanced line breaks), section headings and dialog titles.
+- **Band Title** (700, 15sp): The provider or window name on a band.
+- **Body** (400, 16 / 14 / 12sp): Prose, the verdict sentence, and band meta lines ("Weekly · back in 4h 25m"), which wrap to two lines rather than cut.
+- **Label** (500, 14 / 12sp; 600 on buttons and the selected tab): Button labels, pass fact values, tab labels, the rank number at 70% ink.
+- **Field Label** (600, 10sp/12sp, +1.3sp tracking, uppercase): Pass field names (PLAN, BACK, YOUR LINE, LEFT), the board's column heads (# / LIMIT / LEFT), the alert tag and the STALE stamp.
 
 ### Named Rules
-**The One Numeral Rule.** Every percent is 40sp Barlow Condensed. Rank is carried by weight, glass size and order; a number is never shrunk to make it less important.
+**The One Face Rule.** Inter is the only face. Hierarchy comes from weight, size and tracking. No second family, condensed face or system display font.
 
-**The Engraved Heading Rule.** Headings and numerals are Barlow Condensed; prose and controls are Inter. Never set a sentence in the condensed face.
+**The Field Label Rule.** Uppercase tracked labels name a field on the pass, a board column, a tag or a stamp. Each one sits directly on the value it labels. Never use one as a decorative heading above a section.
 
 ## Layout
 
-Single-column, phone-first, edge-to-edge. Scrolling content sits on a 20dp gutter left and right and ends 24dp above the bench bar. Screens are a header (64dp, below the status bar) then a list of ruled blocks.
+The board is a single column with a 16dp gutter, under a 64dp header with a 20dp gutter that carries the title and, at the right, the honest freshness note ("all read 9 hours ago", or "oldest read …" when any reading is stale). The pass comes first with 14dp below it. Errata slips for failed reads come next, then the column head row (# 26dp / LIMIT fills / LEFT end-aligned), then the bands with 6dp seams between them. Bands are ranked by least left, with ties broken by provider order. Windows with no reported percent follow unranked and are never treated as 0%. Providers with nothing to show come last as dashed empty rows. Rank numbers are two digits ("01").
 
-- **Section:** a hairline rule, then 18dp top / 26dp bottom padding, with a 14dp stack between heading and content.
-- **Dashboard rack:** a verdict sentence (20dp below), then one ruled shelf per provider, sorted least-left first. The first provider with a reading gets tall glasses (64x148dp, centred in their half with the numeral and captions centred under the glass); the rest get compact glasses (34x72dp, numeral to the right, 12dp gap). A provider's windows sit side by side, equal width, 16dp apart, in a fixed order so they never swap between reads. Shelf rows are 14dp vertical padding; a shelf ends 24dp below its glasses (12dp when an errata slip follows).
-- **Accounts rows:** mini glasses (18x34dp) beside each account.
-- **Settings:** alert-line preview glasses (26x48dp) show where the line will sit.
-- **Pull to refresh:** pulled content drops by a 72dp gap (stretch up to 1.4x) so the turning glass sits in its own space instead of over a line.
-- **Touch targets:** every drawn control is at least 48dp.
+The pass is a row: facts on the left in a 16dp inset, with an 18dp gap between facts that wrap to new lines at large text sizes. A fixed 124dp stub sits on the right behind a perforation. Sections elsewhere use a hairline rule, 18dp top and 26dp bottom padding, and a 14dp stack. Every drawn control has a touch target of at least 48dp. Scrolling content ends above the sign bar via the bar's padding, and the layout is edge-to-edge.
+
+Pull-to-refresh opens a 72dp gap above the content and hangs a small band spinner in it, so the spinner never covers a row. There is no overscroll stretch. Lists stop at their edge.
 
 ## Elevation & Depth
 
-The bench is flat. There are no surface shadows, no cards and no elevated containers; depth belongs to the glasses as drawn objects. Each glass carries its own soft radial contact shadow on the bench (black at 55% dark / 18% light, fading out), a body gradient darker at the walls, a fainter inner rim for wall thickness, white highlight streaks (22% dark / 75% light) and a lit cap edge. Dialog slips separate from the bench by a raised tone and a hairline border, not a shadow. The bench bar separates by a hairline rule.
+Flat. There are no shadows anywhere: no elevation tints, no glass, no glow. Depth comes from tone and from inversion. The ground sits under raised panels (dialog slips), coloured bands sit over their track, and the black sign bar anchors the bottom. Separation comes from a 1dp hairline seam or a 6dp gap of ground, never from a lifted surface.
 
 ### Named Rules
-**The Flat Bench Rule.** Screens, rows, sections and dialogs cast no shadow. Only the glass casts a shadow, because it is the only object standing on the bench.
+**The Seam, Not Shadow Rule.** If two things need separating, use a hairline or a gap of ground. A shadow, a card container or a ring gauge is never the answer.
 
 ## Shapes
 
-Square-shouldered and nearly sharp. Controls use a 3dp radius (plate buttons, scale selector, toggle well, errata slip), 2dp for small inner parts (toggle block, glyph-button press area, slider needle head, bench-bar rule's lower corners), 4dp for dialog slips. The home-screen widget frame uses 20dp to sit with launcher widget shapes. Borders are hairlines (1dp, or 1.25dp when drawn on canvas). The recurring silhouette is the hourglass itself, which also forms the USAGE glyph, the loading indicator and the launcher icon.
+Sign panels are square: bands, the pass, pictogram plates, tags, stamps and the sign bar have 0dp corners. Controls are a hair softer: plate buttons, selector and toggle at 3dp, the bar's sliding tab rule and the glyph button's press area at 2dp, the dialog slip at 4dp. The home-screen widget panel takes the launcher's 20dp corner. The pass is the one cut silhouette, with two 7dp punched notches in the ground colour at the top and bottom of the perforation, joined by a dashed tear line (5dp dash, 4dp gap, 2dp, Sign Ink). Dashed frames (1.5dp, 5dp dash / 4dp gap, rim colour) mean "no live reading": stale bands and empty rows.
 
 ## Components
 
-### Buttons
-Ink plates: engraved, firm, quiet.
-- **Shape:** gently squared (3dp), minimum 48x48dp.
-- **Filled:** ink ground with bench-colored SemiBold label, 22dp horizontal / 12dp vertical padding. One per view, for the main action.
-- **Outline:** 1dp ink border at 55% alpha, ink label.
-- **Quiet:** no border or fill, underlined ink label, 12dp horizontal padding. Used for minor actions, dialog dismiss, and the errata slip's action (in on-alert-slip ink).
-- **Press / Focus:** the ink wash (ink at 9% alpha, sprung in and out) replaces the ripple; keyboard focus draws a 2dp ink ring. A press haptic fires on tap. Disabled is 38% alpha.
-- **Glyph button:** a 48dp target holding one 24dp glyph, used for Back in the header.
+### Sign Band (signature)
+One quota window as a hung sign, at least 56dp tall and full width. From left: a two-digit rank at 70% ink, a 26dp pictogram plate, the band title and meta line, and the percent in Numeral at the right. The band colour fills from the left to the percent left, over the theme track. Text is drawn twice and clipped at the fill edge: Sign Ink over the colour, and theme ink over the track. The alert line is a pair of 3×9dp notches at the band's top and bottom edges (so it never crosses the type). The notches are in rim colour while clear and alert rose once past the line.
+- **Changed:** The track becomes Sign Ink in both themes, the type over it takes the band colour, and the meta line gains "changed". It holds until the board is left.
+- **Stale:** The band stays opaque at full colour, so the type keeps its contrast. A dashed rim frame, a STALE stamp beside the title and "read X ago" in the meta line carry the state. This applies after a failed read, a lapsed connection, a reading older than an hour, or a reset that has passed since the read.
+- **Missing:** No fill. The percent reads "–" and the screen reader says "percentage not reported".
+- **Motion:** The fill springs to its new length (damping 0.62, low stiffness), and rows slide to their new rank. Both snap under Remove animations.
 
-### Toggles (Glass Toggle)
-A square-shouldered lever, 54x32dp. A 3dp well with a rim hairline; a square block springs across (damping 0.55), stretches up to 35% mid-travel, and fills with ink as the well fills with raised bench. The whole row carries the toggle semantics.
+### Boarding Pass (signature)
+The pass is issued for the first ranked band with a real reading. It is the full band colour with a 30dp plate, the "runs out next" headline, fact pairs (PLAN only when the page reports it, BACK, YOUR LINE, falling back to "not shown" / "alerts off"), an optional alert-rose tag, and the perforated 124dp stub with LEFT over the Monumental percent. Tapping it opens the provider. Its accessibility node reads the verdict sentence and offers a "Refresh usage" action.
 
-### Scale Selector
-A 48dp row of engraved cells inside a 3dp rim border, divided by rim hairlines at 50%. An inverted ink plate slides to the chosen cell on a spring (damping 0.62); the selected label turns bench-colored and SemiBold. Tick haptic on change; radio semantics.
+### Pictogram Plate
+A provider mark at 60% of the plate size on a square Sign Ink plate: 26dp on bands, 28dp on Accounts, 30dp on the pass, 16dp in widgets. Monochrome marks (Codex, Copilot, Grok) are tinted white. When the provider isn't connected, the plate stays black and the mark dims to 45%.
 
-### Scale Slider
-A ruled scale (rim baseline with minor 6dp and major 12dp ticks every 5 steps), an ink track to the value, and an ink needle with a 12x9dp head. The needle springs (damping 0.6); a tick haptic fires on each step passed. Exposes progress and set-progress semantics.
+### Empty Row
+A provider with no band to hang: a dashed frame on the ground, a muted plate, the name and a note ("Not connected", "Couldn't read usage", "Nothing reported yet"), and "–" in the Numeral slot.
 
-### Navigation (Bench Bar and Bench Header)
-- **Bench bar:** a 68dp bar on the bench, above a hairline rule, with four glyph tabs (Usage, History, Accounts, Settings). A 28x3dp ink rule springs to the chosen tab (damping 0.55); the selected glyph lifts 2dp and turns ink with a SemiBold label; unselected tabs are muted ink. Tick haptic on switch; tab semantics.
-- **Bench header:** 64dp, engraved title (30sp top-level, 24sp with Back), drawn Back glyph button when nested.
-- **Transitions:** screens slide a sixth of the width and settle on a spring with a short fade; Back reverses.
-
-### Dialogs (Bench Dialog)
-A bench slip: raised bench ground, 4dp corners, hairline rim border at 60%, engraved title, muted body, Quiet dismiss then Filled confirm. It springs up 48dp from the table, scaling from 94%.
+### Buttons (Plate Buttons)
+- **Shape:** Barely softened plates (3dp), at least 48×48dp.
+- **Filled:** An ink plate with a ground-coloured SemiBold label (12dp × 22dp padding). Used for the one main action in a view.
+- **Outline:** A 1dp border at 55% ink. Used for secondary actions.
+- **Quiet:** Plain SemiBold sign text with 12dp padding, no underline. Used for minor actions and dialog dismiss.
+- **Press / Focus:** No ripple. Presses wash the control in 9% ink on a spring, keyboard focus draws a 2dp ink frame, and disabled plates drop to 38%.
 
 ### Errata Slip
-A failed read hung under its glass: alert-slip ground, 3dp corners, ALERT glyph and on-alert-slip text, optional Quiet action ("Sign in"). The glass above keeps its last reading in a dashed outline with sand at half strength.
+A failed read, hung on the board above the column heads. The alert-slip tint fills a 3dp plate with an alert glyph, the failure message and, if sign-in has lapsed, a quiet "Sign in" plate. The band keeps its last reading underneath.
+
+### Navigation (Sign Bar)
+A black sign bar at the bottom, 68dp plus the system inset. It holds four tabs (Usage, History, Accounts, Settings), each a drawn line pictogram over a label. The selected tab is in bar ink (SemiBold) and lifts 2dp, and a 28×3dp ink rule slides along the bar's top edge to it on a spring. Unselected tabs are muted. Nested screens get a 48dp drawn Back glyph in the header instead.
+
+### Controls
+- **Scale Selector:** A 48dp row of engraved cells with a 1dp rim, where an ink plate springs to the chosen cell.
+- **Toggle:** A 54×32dp square-shouldered lever whose block springs across and fills with ink.
+- **Scale Slider:** A ruled scale with a needle and a haptic tick per step.
+- **Dialog:** A raised slip (4dp, 1dp rim at 60%) that springs up 48dp from below. It has a quiet dismiss and a filled confirm.
+
+### Home-screen Widget
+The light or dark concourse ground on a 20dp panel. Each provider shows its 16dp plate, a 19sp Inter Bold reading ("–" plus "n/a" when unknown), and a band in its band colour over the track. A thin second band shows the weekly window, and the alert line is a 2dp tick. A missing reading draws only the track.
+
+### Launcher Icon
+Three sign bands (Grok steel, Codex green, Gemini blue) filled to different lengths over a dark track, on a black sign panel.
 
 ### Glyphs
-The app's own hairline icon set drawn on canvas at a 24-unit grid with a 1.6dp round-capped stroke: BACK, CHEVRON, USAGE (an hourglass), ACCOUNTS, SETTINGS (a ruled scale with a needle), INFO, ALERT, CHECK. Tinted ink or muted ink; ALERT takes alert-slip ink inside a slip.
-
-### Sand Glass (signature)
-The core component, drawn by one shared routine for the app, the refresh indicator and the widgets.
-- **Anatomy:** upper and lower bulbs as bezier paths, body gradient, outer rim hairline plus a 35% inner rim, two highlight streaks and a right rim light, solid caps with a lit edge, contact shadow.
-- **Sand:** level follows area (sqrt mapping, so half the sand fills half the bulb); the upper surface is dished, the lower pile heaped; shaded darker at the walls and base, lifted at the crest, with fixed light and dark speckle. A thin stream and five accelerating grains fall while sand remains above and below.
-- **Marks:** rim graduations at 25/50/75% left on the upper bulb; the user's alert line as a dashed line running across and past the bulb over a band of bench (so it reads on sand), in rim ink while the window is clear and rose once the sand is within 10 points of it.
-- **States:** stale or unreported draws a dashed outline and half-strength sand; sand settles to a new reading on a soft spring; while re-reading, the glass turns full sprung circles and always lands upright.
-- **Motion host (Sand Bench):** one shared frame clock for every grain and the gravity sensor tilting the sand surface, clamped to 0.35 rad; both pause in the background and under Remove animations.
-- **Sizes:** tall 64x148dp, compact 34x72dp, settings preview 26x48dp, mini 18x34dp, turning indicator 18x30dp.
-
-### History Chart
-Percent left over time, the same direction as the glasses: a line drains toward 0 and jumps back to 100 at a reset, marked by a short tick on the baseline. Engraved 100/50/0 scale with a "% left" unit; readings more than 4 hours apart stay unjoined. A lone line gets a sand fill; several lines share the chart without fills, spread 2dp apart so equal values don't hide each other. The alert line follows the glass rule (rim ink until a line comes near). Dragging reads every line with a needle, a readout plate and a tick haptic.
-
-### Turning Glass (refresh and loading)
-A small ink glass. In pull-to-refresh it drops with the pull, tips toward a flip, ticks at the threshold, then keeps flipping with a spring while usage is re-read; a confirm haptic lands when the read finishes. Alone, it is the loading state.
+The app's own pictogram set, drawn on a canvas in one 1.6dp round-capped stroke: back, chevron, usage, history, accounts, settings, info, alert and check. Do not use platform or font icons.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** show every quota window as a sand glass drawn with the shared glass routine, sand in the provider's color.
-- **Do** set every percent at the one 40sp Barlow Condensed numeral, with tabular figures, rolling in the direction it moved.
-- **Do** separate groups with a 1dp hairline rule on the bench and a 20dp gutter.
-- **Do** draw every visible control in the app's own vocabulary (plate buttons, glass toggle, scale selector, scale slider, bench bar, bench dialog, glyphs, ink wash) with 48dp targets and proper accessibility roles.
-- **Do** answer controls with springs and haptic ticks, and check `motionEnabled()` so Remove animations stills grains, tilt, spins, flips and entrances.
-- **Do** show stale readings as stale: dashed outline, half-strength sand, an errata slip.
+- **Do** give every quota window its own band, ranked least-left first, and issue the pass for the top ranked band with a real reading.
+- **Do** fill bands from the left with what's left, in the provider's band colour, over the theme track.
+- **Do** keep stale bands opaque. Mark them with the dashed frame, the STALE stamp and "read X ago" instead of fading them.
+- **Do** hold a changed row's track in Sign Ink in both themes, with its type in the band colour, until the board has been seen.
+- **Do** show a missing reading as "–" or "unavailable", never 0%. Quota windows come from the provider as a list, and plan names come only from the page.
+- **Do** keep Sign out of a connected account only on the provider detail screen, behind a confirmation dialog. Accounts offers it only beside Reconnect once a sign-in has lapsed.
+- **Do** keep quiet plates as plain sign text without an underline.
+- **Do** put every band, plate and numeral on a spring, and gate it on `motionEnabled()` so it lands at once under Remove animations.
+- **Do** use tabular figures in every style, and let rows and pass facts grow or wrap at large text sizes rather than clip.
 
 ### Don't:
-- **Don't** let any stock Material or Android element show: no ripple, no stretch overscroll, no Material buttons, switches, sliders, segmented buttons, navigation bar, top app bar, dialogs or icon packs.
-- **Don't** use cards, elevated containers or surface shadows; only the glass casts a shadow.
-- **Don't** use the alert rose for anything but alerts.
-- **Don't** shrink a numeral to signal lower rank; use glass size, weight and order.
-- **Don't** fall back to a horizontal progress bar for usage.
-- **Don't** give controls a provider sand or a brand hue; controls are ink.
+- **Don't** use cards, shadows, rings, ring gauges, thin progress bars or glass. Bands are flat sign panels separated by seams.
+- **Don't** use alert rose outside past/near-line tags, the STALE stamp, alert ticks, lapsed status text and the errata slip.
+- **Don't** fade a stale band's colour. Faded bands lose the contrast of their type.
+- **Don't** add a second typeface or download one. Inter is bundled and is the only face.
+- **Don't** use platform ripples, overscroll stretch or stock Material components where a drawn plate, glyph or band exists.
+- **Don't** add reasoning tokens to totals, or label subscription cost as anything but "API-equivalent value".

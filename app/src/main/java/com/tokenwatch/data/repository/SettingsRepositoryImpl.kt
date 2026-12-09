@@ -6,11 +6,13 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.tokenwatch.domain.model.AppSettings
 import com.tokenwatch.domain.model.ThemeMode
 import com.tokenwatch.domain.repository.SettingsRepository
 import java.io.IOException
+import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
@@ -58,6 +60,12 @@ class SettingsRepositoryImpl @Inject constructor(
         dataStore.edit { if (config == null) it.remove(key) else it[key] = config }
     }
 
+    override val lastSeen: Flow<Instant?> = dataStore.data
+        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+        .map { prefs -> prefs[LAST_SEEN]?.let(Instant::ofEpochMilli) }
+
+    override suspend fun markSeen(at: Instant) = set(LAST_SEEN, at.toEpochMilli())
+
     private suspend fun <T> set(key: Preferences.Key<T>, value: T) {
         dataStore.edit { it[key] = value }
     }
@@ -73,6 +81,7 @@ class SettingsRepositoryImpl @Inject constructor(
         val SESSION_ALERT = intPreferencesKey("session_alert_percent")
         val WEEKLY_ALERT = intPreferencesKey("weekly_alert_percent")
         val RESET_ALERTS = booleanPreferencesKey("reset_alerts")
+        val LAST_SEEN = longPreferencesKey("dashboard_last_seen")
         const val CUSTOM_WIDGET_PREFIX = "custom_widget_"
     }
 }

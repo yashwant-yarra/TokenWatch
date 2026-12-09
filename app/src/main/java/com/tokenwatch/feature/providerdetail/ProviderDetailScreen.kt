@@ -43,13 +43,13 @@ import com.tokenwatch.core.ui.components.ErrataSlip
 import com.tokenwatch.core.ui.components.PlateButton
 import com.tokenwatch.core.ui.components.PlateStyle
 import com.tokenwatch.core.ui.components.Rule
-import com.tokenwatch.core.ui.components.GlassRack
+import com.tokenwatch.core.ui.components.BandStack
 import com.tokenwatch.core.ui.components.InfoNote
 import com.tokenwatch.core.ui.components.LabelValueRow
 import com.tokenwatch.core.ui.components.LoadingState
-import com.tokenwatch.core.ui.components.ProviderMark
+import com.tokenwatch.core.ui.components.SignPlate
 import com.tokenwatch.core.ui.components.Section
-import com.tokenwatch.core.ui.components.TurningGlassIndicator
+import com.tokenwatch.core.ui.components.BoardRefreshIndicator
 import com.tokenwatch.core.ui.components.pullGap
 import com.tokenwatch.core.ui.components.connectionLabel
 import com.tokenwatch.core.ui.components.needsReconnect
@@ -106,7 +106,7 @@ fun ProviderDetailContent(
                     onRefresh = onRefresh,
                     state = pull,
                     modifier = Modifier.padding(padding),
-                    indicator = { TurningGlassIndicator(pull, state.isRefreshing) },
+                    indicator = { BoardRefreshIndicator(pull, state.isRefreshing) },
                 ) {
                     DetailBody(
                         state = state,
@@ -169,7 +169,7 @@ private fun DetailBody(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                ProviderMark(connection.provider, size = 26.dp)
+                SignPlate(connection.provider, size = 30.dp)
                 Column {
                     Text(
                         listOfNotNull(
@@ -224,14 +224,11 @@ private fun DetailBody(
         item {
             Section(title = null) {
                 if (caps.quotaWindows && windows.isNotEmpty()) {
-                    GlassRack(
+                    BandStack(
                         windows = windows,
-                        sand = ProviderColors.of(connection.provider),
                         now = state.now,
                         limits = state.limits,
                         stale = snapshot.lastFailure != null,
-                        tall = true,
-                        spinning = state.isRefreshing,
                     )
                 } else {
                     InfoNote("${connection.provider.displayName} quota information isn't available through the current integration.")
@@ -256,7 +253,7 @@ private fun DetailBody(
                     snapshot.fetchedAt?.let { LabelValueRow("Last read", Format.ago(it, state.now)) }
                 }
                 if (state.limits == null) {
-                    InfoNote("Turn on usage alerts in Settings to mark your alert line on each glass.")
+                    InfoNote("Turn on usage alerts in Settings to mark your alert line on each band.")
                 }
             }
         }

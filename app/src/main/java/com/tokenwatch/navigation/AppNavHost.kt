@@ -48,8 +48,8 @@ import com.tokenwatch.core.ui.components.Glyph
 import com.tokenwatch.core.ui.components.GlyphIcon
 import com.tokenwatch.core.ui.components.LocalBottomBarPadding
 import com.tokenwatch.core.ui.components.Rule
-import com.tokenwatch.core.ui.components.SandBench
 import com.tokenwatch.core.ui.components.rememberHaptics
+import com.tokenwatch.core.ui.theme.signColors
 import com.tokenwatch.domain.model.AiProvider
 import com.tokenwatch.feature.connections.ConnectionsScreen
 import com.tokenwatch.feature.dashboard.DashboardScreen
@@ -97,7 +97,6 @@ fun AppNavHost() {
             }
         },
     ) { padding ->
-        SandBench {
         // Drawn first so the screens cover its invisible web view.
         UsageRefreshHost()
         // Screens pad their scrolling content with LocalBottomBarPadding so it ends above the bar.
@@ -148,7 +147,6 @@ fun AppNavHost() {
         }
         }
     }
-    }
 }
 
 /**
@@ -158,11 +156,12 @@ fun AppNavHost() {
 @Composable
 private fun BenchBar(currentRoute: String?, onSelect: (TopLevelDestination) -> Unit) {
     val haptics = rememberHaptics()
-    val ink = MaterialTheme.colorScheme.onSurface
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    // A black sign bar in both themes.
+    val sign = signColors()
+    val ink = sign.onBar
+    val muted = sign.onBarMuted
     val index = TopLevelDestination.entries.indexOfFirst { it.route == currentRoute }.coerceAtLeast(0)
-    Column(Modifier.background(MaterialTheme.colorScheme.background)) {
-        Rule()
+    Column(Modifier.background(sign.bar)) {
         BoxWithConstraints(Modifier.fillMaxWidth().navigationBarsPadding().height(68.dp)) {
             val tab = maxWidth / TopLevelDestination.entries.size
             val ruleX by animateDpAsState(

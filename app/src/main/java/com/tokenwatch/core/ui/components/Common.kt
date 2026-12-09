@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
@@ -68,7 +69,7 @@ fun Section(
 
 /** A provider's mark, bare: the name always sits beside it, so it's decorative. */
 @Composable
-fun ProviderMark(provider: AiProvider, size: Dp = 22.dp) {
+fun ProviderMark(provider: AiProvider, size: Dp = 22.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
     when (provider) {
         AiProvider.CLAUDE -> Image(painterResource(R.drawable.ic_provider_claude), null, Modifier.size(size))
         AiProvider.GEMINI -> Image(painterResource(R.drawable.ic_provider_gemini), null, Modifier.size(size))
@@ -83,7 +84,7 @@ fun ProviderMark(provider: AiProvider, size: Dp = 22.dp) {
             ),
             null,
             Modifier.size(size),
-            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface),
+            colorFilter = ColorFilter.tint(tint),
         )
     }
 }
@@ -98,12 +99,12 @@ fun connectionLabel(status: ConnectionStatus): String = when (status) {
 
 /** Header for the three bench-bar screens, so their titles match. */
 @Composable
-fun TopLevelBar(title: String) = BenchHeader(title)
+fun TopLevelBar(title: String, note: String? = null) = BenchHeader(title, note = note)
 
 @Composable
 fun LoadingState(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize().semantics { contentDescription = "Loading" }, contentAlignment = Alignment.Center) {
-        TurningGlass()
+        BoardSpinner()
     }
 }
 
@@ -151,8 +152,8 @@ fun InfoNote(text: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * A failed read, hung under its glass like an errata slip: the one place the alert color fills a
- * surface. The glass above keeps its last reading, drawn in a broken outline.
+ * A failed read, hung under its bands like an errata slip: the one place the alert color fills a
+ * surface. The bands keep their last reading, framed in dashes and stamped stale.
  */
 @Composable
 fun ErrataSlip(

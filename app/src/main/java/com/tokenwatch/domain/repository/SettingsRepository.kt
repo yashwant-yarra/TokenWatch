@@ -2,6 +2,7 @@ package com.tokenwatch.domain.repository
 
 import com.tokenwatch.domain.model.AppSettings
 import com.tokenwatch.domain.model.ThemeMode
+import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 
 interface SettingsRepository {
@@ -21,4 +22,9 @@ interface SettingsRepository {
 
     /** Saves a custom widget's config under its widget id; null forgets it (the widget was removed). */
     suspend fun setCustomWidget(id: Int, config: String?)
+
+    /** When the user last looked at the Usage board; readings that moved since then show as changed. Null before the first look. */
+    val lastSeen: Flow<Instant?>
+
+    suspend fun markSeen(at: Instant)
 }

@@ -44,7 +44,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.tokenwatch.core.ui.theme.Engraved
+import com.tokenwatch.core.ui.theme.SignFace
 import com.tokenwatch.core.util.Format
 import com.tokenwatch.domain.usecase.HistoryPoint
 import com.tokenwatch.domain.usecase.SCRUB_REACH
@@ -150,8 +150,8 @@ fun HistoryChart(
             // Plotted as percent left (100 at the top), the same way the glasses read.
             fun y(used: Double) = plot.top + plot.height * (used / 100.0).toFloat()
 
-            // Engraved scale: 100 / 50 / 0 left, with its unit.
-            val scale = TextStyle(fontFamily = Engraved, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = muted)
+            // Scale: 100 / 50 / 0 left, with its unit.
+            val scale = TextStyle(fontFamily = SignFace, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = muted)
             listOf(0.0, 50.0, 100.0).forEach { used ->
                 drawLine(rule, Offset(plot.left, y(used)), Offset(plot.right, y(used)), strokeWidth = hair)
                 val label = measurer.measure("${(100 - used).toInt()}", scale)
@@ -236,7 +236,7 @@ fun HistoryChart(
                 }
                 val label = measurer.measure(
                     "$reading · ${readFormat.format(at.atZone(zone))}",
-                    TextStyle(fontFamily = Engraved, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = ground),
+                    TextStyle(fontFamily = SignFace, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = ground),
                 )
                 val pad = 6.dp.toPx()
                 val boxW = label.size.width + pad * 2

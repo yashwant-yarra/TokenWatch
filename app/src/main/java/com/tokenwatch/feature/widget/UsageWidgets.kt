@@ -6,27 +6,16 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import androidx.compose.ui.graphics.Canvas as ComposeCanvas
 import android.graphics.Paint
 import android.view.View
 import android.widget.RemoteViews
 import com.tokenwatch.MainActivity
 import com.tokenwatch.R
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.content.res.ResourcesCompat
 import com.tokenwatch.core.ui.components.AlertLimits
-import com.tokenwatch.core.ui.components.GlassLook
 import com.tokenwatch.core.ui.components.alertLimits
-import com.tokenwatch.core.ui.components.drawGlass
 import com.tokenwatch.core.ui.components.isPastLine
 import com.tokenwatch.core.ui.theme.ProviderColors
 import com.tokenwatch.core.util.Format
@@ -45,19 +34,19 @@ import kotlinx.coroutines.launch
 
 /** Long windows (weekly or monthly) share a widget, grouped the way alert limits are. */
 enum class WidgetKind(val title: String, val includes: (QuotaWindowType) -> Boolean, val providers: List<AiProvider>) {
-    // Copilot and Grok have no session window, so they would always be empty glasses here.
+    // Copilot and Grok have no session window, so they would always be empty bands here.
     SESSION(
         "Current session",
         { it == QuotaWindowType.ROLLING_HOURS || it == QuotaWindowType.DAILY },
         AiProvider.entries - AiProvider.COPILOT - AiProvider.GROK,
     ),
     WEEKLY("Weekly", { it.usesWeeklyLimit }, AiProvider.entries),
-    // Session as the glass and weekly as a bar; see combinedMeters.
+    // Session as the band and weekly as a thin band; see combinedMeters.
     COMBINED("Current session", SESSION.includes, AiProvider.entries),
 }
 
 /**
- * One glass. A null percent means not connected or not reported, shown as an empty dashed glass, never as 0%.
+ * One band. A null percent means not connected or not reported, shown as an empty track, never as 0%.
  * [windowLabel] is the page's own name for the window ("Monthly credits"), when there is one.
  * [alertUsed] is the user's alert line for this window (null when alerts are off) and [pastLine] whether
  * usage has crossed it, by the same rule as the app ([isPastLine]).
@@ -72,7 +61,7 @@ data class WidgetMeter(
     val leftPercent: Double? get() = usedPercent?.let { (100.0 - it).coerceIn(0.0, 100.0) }
 }
 
-/** One meter per provider, always in the same order, so glasses never swap places. */
+/** One meter per provider, always in the same order, so bands never swap places. */
 fun widgetMeters(
     snapshots: List<ProviderSnapshot>,
     kind: WidgetKind,
@@ -126,7 +115,6 @@ object UsageWidgets {
     }
 
     fun render(context: Context, config: CustomWidgetConfig, snapshots: List<ProviderSnapshot>, limits: AlertLimits?): RemoteViews {
-        val isDark = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         val views = RemoteViews(context.packageName, R.layout.widget_usage)
         val kind = config.kind
         val meters = if (kind == WidgetKind.COMBINED) {
@@ -136,11 +124,11 @@ object UsageWidgets {
         }
         columnIds.forEachIndexed { i, column -> views.setViewVisibility(column, if (i < meters.size) View.VISIBLE else View.GONE) }
         meters.forEachIndexed { i, (meter, bar) ->
-            views.setImageViewBitmap(meterIds[i], glass(context, meter, isDark, bar))
+            views.setImageViewBitmap(meterIds[i], bandBitmap(context, meter, bar))
             views.setContentDescription(
                 meterIds[i],
                 meter.provider.displayName + " " + describe(meter, kind.title) +
-                    // Copilot's glass and bar are the same window, so it's read once.
+                    // Copilot's two bands are the same window, so it's read once.
                     (bar?.takeIf { it !== meter }?.let { ", " + describe(it, WidgetKind.WEEKLY.title) } ?: ""),
             )
         }
@@ -157,78 +145,61 @@ object UsageWidgets {
     private fun describe(meter: WidgetMeter, fallback: String) =
         "${(meter.windowLabel ?: fallback).lowercase()}: " + (meter.leftPercent?.let { "${Format.percent(it)} left" } ?: "not available")
 
-    // A glass and its reading in one bitmap, drawn for the theme at render time with the app's own
-    // glass drawing; a light/dark switch shows on the next usage update. With [bar], the weekly bar
-    // takes the place of the "left" line.
-    private fun glass(context: Context, meter: WidgetMeter, isDark: Boolean, bar: WidgetMeter? = null): Bitmap {
-        val density = context.resources.displayMetrics.density
-        val bitmap = ImageBitmap((64 * density).toInt(), (56 * density).toInt())
-        val canvas = ComposeCanvas(bitmap)
+    // A sign band and its reading in one bitmap, drawn for the theme at render time; a light/dark switch
+    // shows on the next usage update. With [bar], the weekly window hangs as a thin second band.
+    private fun bandBitmap(context: Context, meter: WidgetMeter, bar: WidgetMeter? = null): Bitmap {
+        val dm = context.resources.displayMetrics
+        val d = dm.density
+        val bitmap = Bitmap.createBitmap((64 * d).toInt(), (56 * d).toInt(), Bitmap.Config.ARGB_8888)
+        val draw = Canvas(bitmap)
         val left = meter.leftPercent
-        val look = GlassLook.of(
-            dark = isDark,
-            rim = Color(context.getColor(R.color.widget_glass)),
-            ink = Color(context.getColor(R.color.widget_text)),
-            alert = Color(context.getColor(R.color.widget_error)),
-        )
-        canvas.save()
-        canvas.translate(0f, 4 * density)
-        CanvasDrawScope().draw(Density(density), LayoutDirection.Ltr, canvas, Size(22 * density, 48 * density)) {
-            drawGlass(
-                left = left?.let { (it / 100.0).toFloat().coerceIn(0f, 1f) },
-                sand = Color(ProviderColors.argb(meter.provider, isDark)),
-                look = look,
-                // The user's alert line, drawn the same way as on the app's glasses.
-                alertLeft = meter.alertUsed?.let { (100 - it) / 100f },
-                stale = left == null,
-            )
-        }
-        canvas.restore()
-
-        val android = bitmap.asAndroidBitmap()
-        val draw = Canvas(android)
-        val x = 28 * density
-        // Provider mark above the numeral. The OpenAI, Copilot and Grok marks are monochrome, so they follow the text color.
+        val text = context.getColor(R.color.widget_text)
+        val track = context.getColor(R.color.widget_track)
+        val error = context.getColor(R.color.widget_error)
+        val width = 60 * d
+        // Provider mark on its black plate, as on the app's board.
+        val plate = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF111111.toInt() }
+        draw.drawRect(0f, 0f, 20 * d, 20 * d, plate)
         val logo = context.getDrawable(logoFor(meter.provider))!!.mutate()
-        if (meter.provider in setOf(AiProvider.CODEX, AiProvider.COPILOT, AiProvider.GROK)) logo.setTint(context.getColor(R.color.widget_text))
-        logo.setBounds(x.toInt(), (4 * density).toInt(), (x + 13 * density).toInt(), (17 * density).toInt())
+        if (meter.provider in setOf(AiProvider.CODEX, AiProvider.COPILOT, AiProvider.GROK)) logo.setTint(0xFFFFFFFF.toInt())
+        logo.setBounds((3 * d).toInt(), (3 * d).toInt(), (17 * d).toInt(), (17 * d).toInt())
         logo.draw(draw)
-        val engraved = ResourcesCompat.getFont(context, R.font.barlow_condensed_semibold)
         // Past the user's alert line (or nearly full when alerts are off) the numeral turns to the alert color.
-        val nearLimit = meter.pastLine
-        draw.drawText(
-            left?.let(Format::percent) ?: "–",
-            x,
-            38 * density,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                typeface = engraved
-                textSize = 21 * context.resources.displayMetrics.scaledDensity
-                color = context.getColor(if (nearLimit) R.color.widget_error else R.color.widget_text)
-            },
-        )
-        if (bar != null) {
-            // Track always; the fill only when weekly is known, so a missing reading never reads as 0%.
-            val top = 44 * density
-            val width = 32 * density
-            val radius = 2 * density
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.widget_muted); alpha = 90 }
-            draw.drawRoundRect(x, top, x + width, top + 4 * density, radius, radius, paint)
-            bar.leftPercent?.let { weeklyLeft ->
-                paint.color = if (bar.pastLine) context.getColor(R.color.widget_error) else ProviderColors.argb(bar.provider, isDark)
-                draw.drawRoundRect(x, top, x + width * (weeklyLeft / 100.0).toFloat(), top + 4 * density, radius, radius, paint)
-            }
-        } else {
-            draw.drawText(
-                if (left == null) "n/a" else "left",
-                x,
-                50 * density,
-                Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    textSize = 10 * context.resources.displayMetrics.scaledDensity
-                    color = context.getColor(R.color.widget_muted)
-                },
-            )
+        val numeral = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = ResourcesCompat.getFont(context, R.font.inter_bold)
+            textSize = 19 * dm.scaledDensity
+            color = if (meter.pastLine) error else text
         }
-        return android
+        val reading = left?.let(Format::percent) ?: "–"
+        draw.drawText(reading, 0f, 38 * d, numeral)
+        draw.drawText(
+            if (left == null) "n/a" else "left",
+            numeral.measureText(reading) + 3 * d,
+            38 * d,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 10 * dm.scaledDensity; color = context.getColor(R.color.widget_muted) },
+        )
+        fun band(m: WidgetMeter, top: Float, height: Float) {
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = track }
+            draw.drawRect(0f, top, width, top + height, paint)
+            // The fill only when the window is known, so a missing reading never reads as 0%.
+            m.leftPercent?.let { l ->
+                paint.color = ProviderColors.bandArgb(m.provider)
+                draw.drawRect(0f, top, width * (l / 100.0).toFloat(), top + height, paint)
+            }
+            // The user's alert line, ticked the same way as in the app.
+            m.alertUsed?.let { used ->
+                paint.color = if (m.pastLine) error else text
+                val x = width * (100 - used) / 100f
+                draw.drawRect(x - d, top, x + d, top + height, paint)
+            }
+        }
+        if (bar != null) {
+            band(meter, 42 * d, 8 * d)
+            band(bar, 52 * d, 4 * d)
+        } else {
+            band(meter, 43 * d, 10 * d)
+        }
+        return bitmap
     }
 
     private fun logoFor(provider: AiProvider) = when (provider) {

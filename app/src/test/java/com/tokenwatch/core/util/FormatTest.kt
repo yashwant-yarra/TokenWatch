@@ -40,4 +40,11 @@ class FormatTest {
         assertEquals("24 minutes ago", Format.ago(now.minusSeconds(24 * 60), now))
         assertEquals("3 days ago", Format.ago(now.minus(Duration.ofDays(3)), now))
     }
+
+    @Test
+    fun backLabelsReadLikeASign() {
+        val now = Instant.parse("2026-12-09T10:00:00Z")
+        assertEquals("back in 4h 52m", Format.backLabel(now.plus(Duration.ofMinutes(292)), now))
+        assertEquals("reset since this read", Format.backLabel(now.minusSeconds(60), now))
+    }
 }

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:390px;height:844px;overflow:hidden;background:#0A0A0A;color:#F5F5F0;font:400 14px/20px Inter,sans-serif;position:relative}
+.wrap{padding:44px 20px 0}
+h1{font:500 13px/16px Inter;letter-spacing:3px;text-transform:uppercase}
+.verdict{margin-top:14px;font:400 16px/22px Inter}
+.verdict b{color:#FF5468;font-weight:500}
+.p{margin-top:22px;display:grid;grid-template-columns:1fr 96px;gap:12px;align-items:end}
+.strip{display:flex;gap:2px;margin-bottom:6px}.strip i{width:14px;height:6px}
+.meta{font:500 11px/14px Inter;letter-spacing:1.5px;text-transform:uppercase;color:#9A9A94}
+.num{font:300 44px/44px Inter;letter-spacing:-2px;text-align:right;font-variant-numeric:tabular-nums}
+.alert .num{color:#FF5468}
+.cap{font-size:11px;line-height:14px;color:#9A9A94;text-align:right}
+svg{display:block;width:100%;height:78px}
+svg polyline{fill:#0A0A0A;stroke:#F5F5F0;stroke-width:1}
+.bar{position:absolute;left:0;right:0;bottom:0;height:76px;border-top:1px solid #222;display:flex;justify-content:space-around;align-items:center;font:500 11px Inter;letter-spacing:1.5px;text-transform:uppercase;color:#6A6A66}
+.bar .on{color:#F5F5F0}
+</style></head><body>
+<div class="wrap">
+  <h1>TokenWatch</h1>
+  <p class="verdict">Grok weekly is close to your line: <b>23% left</b>.</p>
+  <div class="p alert"><div><div class="strip"><i style="background:#D8D8D2"></i></div><div class="meta">Grok · weekly · 7 days</div>
+    <svg viewBox="0 0 250 78"><polyline points="0,70 40,70 60,64 80,66 100,40 120,44 140,30 160,24 180,28 200,18 220,20 250,62 250,78 0,78"/><polyline points="0,74 40,72 70,70 100,52 130,50 160,40 190,36 220,30 250,70 250,78 0,78"/></svg></div>
+    <div><div class="num">23</div><div class="cap">% left · no reset</div></div></div>
+  <div class="p"><div><div class="strip"><i style="background:#3CCB9C"></i><i style="background:#3CCB9C"></i></div><div class="meta">Codex · session / weekly</div>
+    <svg viewBox="0 0 250 78"><polyline points="0,70 30,66 50,40 70,30 90,68 120,60 140,34 160,70 190,64 220,50 250,70 250,78 0,78"/><polyline points="0,74 40,70 80,64 120,58 160,52 200,46 250,42 250,78 0,78"/></svg></div>
+    <div><div class="num">67</div><div class="cap">% left weekly<br>100 session · 4h 52m</div></div></div>
+  <div class="p"><div><div class="strip"><i style="background:#A98BFF"></i></div><div class="meta">Copilot · monthly credits</div>
+    <svg viewBox="0 0 250 78"><polyline points="0,74 40,72 80,68 120,62 160,56 200,50 250,46 250,78 0,78"/></svg></div>
+    <div><div class="num">68</div><div class="cap">% left · Jan 1</div></div></div>
+  <div class="p"><div><div class="strip"><i style="background:#6FA8FF"></i><i style="background:#6FA8FF"></i></div><div class="meta">Gemini · session / weekly</div>
+    <svg viewBox="0 0 250 78"><polyline points="0,72 40,64 60,72 100,70 140,66 160,72 200,70 250,72 250,78 0,78"/></svg></div>
+    <div><div class="num">95</div><div class="cap">% left weekly<br>97 session · 1h 0m</div></div></div>
+</div>
+<div class="bar"><div class="on">Usage</div><div>History</div><div>Accounts</div><div>Settings</div></div>
+</body></html>
