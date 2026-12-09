@@ -150,34 +150,35 @@ object UsageWidgets {
     private fun bandBitmap(context: Context, meter: WidgetMeter, bar: WidgetMeter? = null): Bitmap {
         val dm = context.resources.displayMetrics
         val d = dm.density
-        val bitmap = Bitmap.createBitmap((64 * d).toInt(), (56 * d).toInt(), Bitmap.Config.ARGB_8888)
+        val bitmap = Bitmap.createBitmap((72 * d).toInt(), (42 * d).toInt(), Bitmap.Config.ARGB_8888)
         val draw = Canvas(bitmap)
         val left = meter.leftPercent
         val text = context.getColor(R.color.widget_text)
         val track = context.getColor(R.color.widget_track)
         val error = context.getColor(R.color.widget_error)
-        val width = 60 * d
-        // Provider mark on its black plate, as on the app's board.
+        val width = 68 * d
+        // Provider mark on its black plate, as on the app's board, with the reading beside it.
         val plate = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF111111.toInt() }
-        draw.drawRect(0f, 0f, 20 * d, 20 * d, plate)
+        draw.drawRect(0f, 0f, 22 * d, 22 * d, plate)
         val logo = context.getDrawable(logoFor(meter.provider))!!.mutate()
         if (meter.provider in setOf(AiProvider.CODEX, AiProvider.COPILOT, AiProvider.GROK)) logo.setTint(0xFFFFFFFF.toInt())
-        logo.setBounds((3 * d).toInt(), (3 * d).toInt(), (17 * d).toInt(), (17 * d).toInt())
+        logo.setBounds((4 * d).toInt(), (4 * d).toInt(), (18 * d).toInt(), (18 * d).toInt())
         logo.draw(draw)
         // Past the user's alert line (or nearly full when alerts are off) the numeral turns to the alert color.
         val numeral = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = ResourcesCompat.getFont(context, R.font.inter_bold)
-            textSize = 19 * dm.scaledDensity
+            textSize = 16 * dm.scaledDensity
             color = if (meter.pastLine) error else text
         }
         val reading = left?.let(Format::percent) ?: "–"
-        draw.drawText(reading, 0f, 38 * d, numeral)
-        draw.drawText(
-            if (left == null) "n/a" else "left",
-            numeral.measureText(reading) + 3 * d,
-            38 * d,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 10 * dm.scaledDensity; color = context.getColor(R.color.widget_muted) },
-        )
+        val x = 26 * d
+        // Large system font sizes would push "100%" off the edge, so the numeral shrinks to fit.
+        numeral.measureText(reading).let { w -> if (w > bitmap.width - x) numeral.textSize *= (bitmap.width - x) / w }
+        draw.drawText(reading, x, 12 * d, numeral)
+        // "left" sits flush with the numeral's right edge, but never starts left of the numeral (a bare "–").
+        val label = if (left == null) "n/a" else "left"
+        val small = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 10 * dm.scaledDensity; color = context.getColor(R.color.widget_muted) }
+        draw.drawText(label, x + (numeral.measureText(reading) - small.measureText(label)).coerceAtLeast(0f), 22 * d, small)
         fun band(m: WidgetMeter, top: Float, height: Float) {
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = track }
             draw.drawRect(0f, top, width, top + height, paint)
@@ -194,10 +195,10 @@ object UsageWidgets {
             }
         }
         if (bar != null) {
-            band(meter, 42 * d, 8 * d)
-            band(bar, 52 * d, 4 * d)
+            band(meter, 27 * d, 8 * d)
+            band(bar, 37 * d, 4 * d)
         } else {
-            band(meter, 43 * d, 10 * d)
+            band(meter, 28 * d, 10 * d)
         }
         return bitmap
     }
