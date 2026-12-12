@@ -3,6 +3,7 @@ package com.tokenwatch.feature.websession
 import android.content.Context
 import android.view.View
 import android.webkit.WebView
+import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
@@ -58,6 +59,9 @@ object BackgroundRefresh {
     private fun request(minutes: Int) = OneTimeWorkRequestBuilder<UsageRefreshWorker>()
         .setInitialDelay(minutes.toLong(), TimeUnit.MINUTES)
         .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+        // Samsung stops background work whenever another app is opened, and every stop counts as a failed try.
+        // The default wait doubles each time, up to 5 hours; this one only grows by 30 seconds.
+        .setBackoffCriteria(BackoffPolicy.LINEAR, 30, TimeUnit.SECONDS)
         .build()
 }
 
@@ -89,12 +93,14 @@ class UsageRefreshWorker(context: Context, params: WorkerParameters) : Coroutine
 }
 
 /**
- * Reads every connected account in turn, in web views that are never shown. Only sign-outs are
- * recorded as failures: a page that is merely slow in the background shouldn't put an error on the dashboard.
+ * Reads every connected account in turn, in web views that are never shown, oldest reading first so a run
+ * that gets cut short is picked up where it stopped. Only sign-outs are recorded as failures: a page that
+ * is merely slow in the background shouldn't put an error on the dashboard.
  */
 internal suspend fun readConnectedProviders(context: Context, repository: UsageRepository) {
     val connected = repository.snapshots.first()
         .filter { it.connection.status == ConnectionStatus.CONNECTED }
+        .sortedBy { it.fetchedAt }
         .map { it.account }
     connected.forEach { account ->
         val failure = withContext(Dispatchers.Main) {
