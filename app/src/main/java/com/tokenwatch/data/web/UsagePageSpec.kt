@@ -308,13 +308,19 @@ data class UsagePageSpec(
                   windows.push(current);
                 } else if (current) {
                   const percent = line.match(/^(\d+(?:\.\d+)?)\s*%$/);
-                  const refresh = line.match(/\brefresh(?:es)? (in [^.]+)/i);
+                  // Once the 5-hour limit is hit, the weekly text gives the 5-hour reset instead, so check whose it is.
+                  const refresh = line.match(/(?:\bit|\b(weekly|5-hour|five-hour) limit) will (?:fully )?refresh (in [^.]+)/i);
+                  const other = refresh?.[1] && /weekly/i.test(refresh[1]) !== (current.windowType === "WEEKLY");
                   if (percent) current.percent = Number(percent[1]);
-                  if (refresh) current.resetsAt = resetInstant(refresh[1].replace(/,/g, ""));
+                  if (refresh && !other) current.resetsAt = resetInstant(refresh[2].replace(/,/g, ""));
                 } else planName = planName || line.match(/^your plan:\s*(.{1,64})$/i)?.[1] || null;
               }
               const read = windows.filter(window => window.percent !== null);
-              if (!read.length) return null;
+              if (!read.length) {
+                // At phone width the address only opens the Settings menu, so choose Models; a later poll reads it.
+                [...document.querySelectorAll('[role="dialog"] button')].find(button => clean(button.innerText) === "Models")?.click();
+                return null;
+              }
               return JSON.stringify({schemaVersion: 1, planName, accountLabel: $GOOGLE_ACCOUNT, windows: read});
             })()
         """.trimIndent()

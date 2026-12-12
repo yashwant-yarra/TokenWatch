@@ -121,7 +121,7 @@ fun DashboardContent(
             DashboardUiState.Empty -> MessageState(
                 glyph = Glyph.USAGE,
                 title = "No accounts connected yet",
-                message = "Connect Claude, Codex, Gemini, Copilot or Grok to see how much of each limit is left and when it comes back.",
+                message = "Connect Claude, Codex, Gemini, Copilot, Grok or Antigravity to see how much of each limit is left and when it comes back.",
                 actionLabel = "Connect an account",
                 onAction = onOpenConnections,
                 modifier = modifier,

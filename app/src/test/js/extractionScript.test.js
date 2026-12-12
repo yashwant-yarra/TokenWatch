@@ -225,8 +225,9 @@ if (require.main === module) {
   // Antigravity (Settings > Models, seen 2026-12-12): two model groups, each with a weekly and a five-hour limit.
   const antigravityScript = kt.match(/val ANTIGRAVITY_SCRIPT = """([\s\S]*?)"""/)[1].replace(/\$SIGNED_OUT/g, signedOut)
     .replace(/\$RESET_INSTANT/, () => resetJs).replace(/\$GOOGLE_ACCOUNT/, () => accountReader("GOOGLE_ACCOUNT"));
-  const antigravity = (page, account = "Google Account: Dev Person  \n(dev.person@gmail.com)") => {
-    global.document = { body: page, querySelector: q => (q.includes("SignOutOptions") ? account && { getAttribute: () => account } : account ? null : {}) };
+  const antigravity = (page, account = "Google Account: Dev Person  \n(dev.person@gmail.com)", menu = []) => {
+    global.document = { body: page, querySelector: q => (q.includes("SignOutOptions") ? account && { getAttribute: () => account } : account ? null : {}),
+      querySelectorAll: () => menu };
     return eval(antigravityScript);
   };
   const limit = (name, percent, text) => el("div", el("div", name), ...(text ? [el("div", text)] : []), el("div", percent));
@@ -249,6 +250,17 @@ if (require.main === module) {
   assert.ok(Math.abs(Date.parse(ag.windows[1].resetsAt) - (now + 100 * 60000)) < 5000);
   assert.deepEqual(ag.windows.slice(2).map(w => w.resetsAt), [null, null], "an unused limit must not borrow a reset");
   assert.equal(antigravity(el("body", el("div", "Get Anything Done with Antigravity", "Next"))), null, "the introduction gives no reading");
+  // A used-up 5-hour limit: the weekly text then gives the 5-hour reset, which isn't the weekly one.
+  const spent = JSON.parse(antigravity(el("body", el("h3", "Gemini Models"),
+    limit("Weekly Limit Remaining", "74%", "You have hit your 5-hour limit, so the weekly limit does not currently apply. Your 5-hour limit will refresh in 17 minutes."),
+    limit("Five Hour Limit Remaining", "0%", "You have hit your 5-hour limit, it will refresh in 17 minutes. If on a supported paid plan, you can use AI credits in the interim."))));
+  assert.deepEqual(spent.windows.map(w => [w.percent, !!w.resetsAt]), [[74, false], [0, true]]);
+  assert.ok(Math.abs(Date.parse(spent.windows[1].resetsAt) - (now + 17 * 60000)) < 5000);
+  // A phone stops at the Settings menu: only "Models" is chosen, and that poll gives no reading.
+  const clicked = [];
+  const menu = ["General", "Models", "Environment"].map(name => ({ innerText: name, click: () => clicked.push(name) }));
+  assert.equal(antigravity(el("body", el("div", "Settings", "General", "Models", "Environment")), undefined, menu), null);
+  assert.deepEqual(clicked, ["Models"]);
   assert.equal(antigravity(el("body", el("div", "Sign in")), null), signedOut);
   // Claude: the address comes from the page's own account data, which loads asynchronously. The first
   // poll starts the lookup and holds the reading back; the next poll reports it with the address.
