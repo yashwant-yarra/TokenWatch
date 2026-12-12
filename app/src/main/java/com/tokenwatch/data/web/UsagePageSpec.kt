@@ -1,5 +1,6 @@
 package com.tokenwatch.data.web
 
+import com.tokenwatch.domain.model.AccountKey
 import com.tokenwatch.domain.model.AiProvider
 
 data class UsagePageSpec(
@@ -9,11 +10,12 @@ data class UsagePageSpec(
     val extractionScript: String,
     /** Where the visible sign-in screen starts. Defaults to the usage page. */
     val signInUrl: String = url,
+    val accountNumber: Int = 1,
 ) {
     /**
      * Cookie domains holding this provider's own sign-in. Shared Google and Apple sign-in is left
-     * out so signing out of one provider doesn't sign you out of the others (X too, for Grok); Gemini's own sign-in
-     * is the Google account, so it does include google.com.
+     * out so signing out of one provider doesn't sign you out of the others (X too, for Grok); Gemini's and
+     * Antigravity's own sign-in is the Google account, so theirs do include google.com.
      */
     val sessionDomains: Set<String> = when (provider) {
         AiProvider.CLAUDE -> setOf("claude.ai", "anthropic.com")
@@ -21,14 +23,20 @@ data class UsagePageSpec(
         AiProvider.GEMINI -> setOf("gemini.google.com", "google.com")
         AiProvider.COPILOT -> setOf("github.com")
         AiProvider.GROK -> setOf("grok.com", "x.ai")
+        AiProvider.ANTIGRAVITY -> setOf("antigravity.google.com", "google.com")
     }
 
     /**
-     * Gemini reads whichever Google account is signed in, so it keeps its own cookie store. Otherwise a
-     * "Continue with Google" for ChatGPT or Claude becomes Gemini's account too. The others stay in the
-     * shared store, where their existing sign-ins already live.
+     * Gemini and Antigravity read whichever Google account is signed in, so each keeps its own cookie store.
+     * Otherwise a "Continue with Google" for ChatGPT or Claude becomes their account too, and signing out of
+     * one signs out the other. The others' first accounts
+     * stay in the shared store, where their existing sign-ins already live; every further account gets its own.
      */
-    val webProfile: String? = if (provider == AiProvider.GEMINI) "gemini" else null
+    val webProfile: String? = when {
+        accountNumber > 1 -> "${provider.name.lowercase()}-$accountNumber"
+        provider == AiProvider.GEMINI || provider == AiProvider.ANTIGRAVITY -> provider.name.lowercase()
+        else -> null
+    }
 
     fun allows(url: String): Boolean = runCatching {
         val uri = java.net.URI(url)
@@ -52,6 +60,8 @@ data class UsagePageSpec(
         // Country forms only: google.<cc>, google.co.<cc>, google.com.<cc>, with a two-letter country code.
         // ponytail: trusts that com.<cc> and co.<cc> are registry-run in every country; list them if one isn't.
         private val GOOGLE_COUNTRY_HOST = Regex("accounts\\.google\\.(?:co\\.|com\\.)?[a-z]{2}")
+
+        fun forAccount(account: AccountKey): UsagePageSpec = forProvider(account.provider).copy(accountNumber = account.number)
 
         fun forProvider(provider: AiProvider): UsagePageSpec = when (provider) {
             AiProvider.CLAUDE -> UsagePageSpec(
@@ -117,6 +127,16 @@ data class UsagePageSpec(
                 setOf("grok.com", "x.ai", "x.com", "appleid.apple.com") + GOOGLE_SIGN_IN,
                 GROK_SCRIPT,
             )
+            AiProvider.ANTIGRAVITY -> UsagePageSpec(
+                provider,
+                // Opens the web app's Settings > Models panel directly (seen 2026-12-12).
+                "https://antigravity.google.com/remote?settingsOpen=true&settingsScreen=Models",
+                setOf("antigravity.google.com") + GOOGLE_SIGN_IN,
+                ANTIGRAVITY_SCRIPT,
+                // Signed out, the page stays put with only a "Sign in" link, so sign-in starts at Google.
+                signInUrl = "https://accounts.google.com/ServiceLogin?continue=" +
+                    "https%3A%2F%2Fantigravity.google.com%2Fremote%3FsettingsOpen%3Dtrue%26settingsScreen%3DModels",
+            )
         }
 
         // Account readers: a JS expression giving the signed-in email the page itself holds, or null.
@@ -149,7 +169,7 @@ data class UsagePageSpec(
             })()
         """
 
-        // Gemini's header account button is labelled "Google Account: Name (email)".
+        // Google's header account button (Gemini, Antigravity) is labelled "Google Account: Name (email)".
         private val GOOGLE_ACCOUNT = """
             (() => {
               const label = document.querySelector('a[href*="SignOutOptions"]')?.getAttribute("aria-label") || "";
@@ -199,7 +219,7 @@ data class UsagePageSpec(
                   const minutes = (Number(relative?.[1] || 0) * 24 + Number(relative?.[2] || 0)) * 60 + Number(relative?.[3] || 0);
                   if (minutes) return new Date(Date.now() + minutes * 60000).toISOString();
                 }
-                const normalized = text.replace(/\bat\b/i, " ").trim();
+                const normalized = text.replace(/\b(?:on|at)\b/gi, " ").replace(/([ap])\.m\b/i, "$1m").trim();
                 let parsed = Date.parse(normalized);
                 if (!Number.isNaN(parsed)) {
                   if (!/\d{4}/.test(normalized)) {
@@ -211,11 +231,12 @@ data class UsagePageSpec(
                   }
                   return new Date(parsed).toISOString();
                 }
-                const time = normalized.match(/^(?:(Sun|Mon|Tue|Wed|Thu|Fri|Sat)[a-z]*\s+)?(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+                const time = normalized.match(/^(?:(Sun|Mon|Tue|Wed|Thu|Fri|Sat)[a-z]*,?\s+)?(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
                 if (!time) return null;
                 const now = new Date();
                 const result = new Date(now);
-                let hour = Number(time[2]) % 12 + (/pm/i.test(time[4]) ? 12 : 0);
+                // Without AM or PM the page is using a 24-hour clock.
+                const hour = time[4] ? Number(time[2]) % 12 + (/pm/i.test(time[4]) ? 12 : 0) : Number(time[2]);
                 result.setHours(hour, Number(time[3]), 0, 0);
                 if (time[1]) {
                   const days = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
@@ -225,10 +246,11 @@ data class UsagePageSpec(
                 } else if (result <= now) result.setDate(result.getDate() + 1);
                 return result.toISOString();
               };
-              const resetFrom = text => resetInstant(text.match(/resets?\s+(?:in\s+(?=\d)(?:\d+\s*d(?:ays?)?\s*)?(?:\d+\s*h(?:r|ours?)?\s*)?(?:\d+\s*m(?:in(?:utes?)?)?)?|(?:at\s+)?\d{1,2}:\d{2}\s*(?:AM|PM)|(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat)[a-z]*\s+\d{1,2}:\d{2}\s*(?:AM|PM)|[A-Z][a-z]{2,8}\.?\s+\d{1,2}(?:,\s*\d{4})?\s+(?:at\s+)?\d{1,2}:\d{2}\s*(?:AM|PM))/i)?.[0] || "");
+              const resetFrom = text => resetInstant(text.match(/resets?\s+(?:in\s+(?=\d)(?:\d+\s*d(?:ays?)?\s*)?(?:\d+\s*h(?:r|ours?)?\s*)?(?:\d+\s*m(?:in(?:utes?)?)?)?|(?:on\s+)?(?:(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat)[a-z]*,?\s+)?(?:(?:[A-Z][a-z]{2,8}\.?\s+\d{1,2}|\d{1,2}\s+[A-Z][a-z]{2,8}\.?)(?:,?\s*\d{4})?\s+)?(?:at\s+)?\d{1,2}:\d{2}(?:\s*[AP]\.?M\b)?)/i)?.[0] || "");
         """
 
-        // Seen signed in (Dec 2026): "Weekly Plus Limit 1% used Resets December 4, 2026 at 1:13 PM". The smallest block
+        // Seen signed in (Dec 2026): "Weekly Plus Limit 1% used Resets December 4, 2026 at 1:13 PM", later
+        // "Resets Fri, Dec 18 at 1:13 PM". The smallest block
         // with "weekly", a percent and a reset. A bare percent is read as used; "left" or "remaining" as what's left.
         // The plan is the word(s) the page puts between "Weekly" and "Limit"; without that phrase, no plan name.
         // The usage panel opens over the home page, so signed out is read from the page: accounts.x.ai sign-in links.
@@ -250,6 +272,50 @@ data class UsagePageSpec(
                 percentMeaning: /left|remaining/i.test(percent[2] || "") ? "REMAINING" : "USED",
                 resetsAt: resetFrom(block)
               }]});
+            })()
+        """.trimIndent()
+
+        // Seen signed in (2026-12-12): a "Your plan: Google AI Pro" line, then for each model group a heading
+        // ("Gemini Models", "Claude and GPT models") over its own limits: "Weekly Limit Remaining / You have used some of
+        // your weekly limit, it will fully refresh in 6 days, 20 hours. / 91%". An unused limit shows no refresh time.
+        // Read line by line, so each limit belongs to the heading above it. Group names come from the page. Without
+        // headings the two groups' windows share an id, which the payload parser refuses rather than mixing them up.
+        // shortcut: over a day out the page gives whole hours, so that reset time can be up to an hour early; later reads
+        // correct it. Take minutes if the page ever shows them.
+        private val ANTIGRAVITY_SCRIPT = """
+            (() => {
+              if (!document.querySelector('a[href*="SignOutOptions"]') && document.querySelector('a[href*="accounts.google.com/ServiceLogin"]')) return "$SIGNED_OUT";
+              $RESET_INSTANT
+              const windows = [];
+              let group = "", planName = null, current = null;
+              for (const line of document.body.innerText.split("\n").map(clean)) {
+                const heading = line.match(/^(.{1,40}) models$/i);
+                const limit = line.match(/^(weekly|five[ -]hour|5[ -]hour) limit remaining$/i);
+                if (heading) {
+                  group = heading[1];
+                  current = null;
+                } else if (limit) {
+                  const weekly = /weekly/i.test(limit[1]);
+                  const label = clean(group + (weekly ? " weekly" : " session"));
+                  current = {
+                    windowId: label.toLowerCase().replace(/[^a-z0-9]+/g, "_"),
+                    label: label.charAt(0).toUpperCase() + label.slice(1),
+                    windowType: weekly ? "WEEKLY" : "ROLLING_HOURS",
+                    percent: null,
+                    percentMeaning: "REMAINING",
+                    resetsAt: null
+                  };
+                  windows.push(current);
+                } else if (current) {
+                  const percent = line.match(/^(\d+(?:\.\d+)?)\s*%$/);
+                  const refresh = line.match(/\brefresh(?:es)? (in [^.]+)/i);
+                  if (percent) current.percent = Number(percent[1]);
+                  if (refresh) current.resetsAt = resetInstant(refresh[1].replace(/,/g, ""));
+                } else planName = planName || line.match(/^your plan:\s*(.{1,64})$/i)?.[1] || null;
+              }
+              const read = windows.filter(window => window.percent !== null);
+              if (!read.length) return null;
+              return JSON.stringify({schemaVersion: 1, planName, accountLabel: $GOOGLE_ACCOUNT, windows: read});
             })()
         """.trimIndent()
 

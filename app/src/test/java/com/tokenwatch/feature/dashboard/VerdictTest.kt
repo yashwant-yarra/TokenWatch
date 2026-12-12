@@ -1,6 +1,7 @@
 package com.tokenwatch.feature.dashboard
 
 import com.tokenwatch.core.ui.components.AlertLimits
+import com.tokenwatch.domain.model.AccountKey
 import com.tokenwatch.domain.model.AiProvider
 import com.tokenwatch.domain.model.QuotaWindow
 import com.tokenwatch.domain.model.QuotaWindowType
@@ -14,7 +15,7 @@ class VerdictTest {
     private val now = Instant.parse("2026-10-20T10:00:00Z")
     private val limits = AlertLimits(session = 90, weekly = 80)
 
-    private fun window(label: String, type: QuotaWindowType, used: Double, resetsIn: Duration?) = AiProvider.CLAUDE to QuotaWindow(
+    private fun window(label: String, type: QuotaWindowType, used: Double, resetsIn: Duration?) = AccountKey(AiProvider.CLAUDE) to QuotaWindow(
         provider = AiProvider.CLAUDE,
         windowId = label,
         label = label,

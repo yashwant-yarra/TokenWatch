@@ -77,16 +77,16 @@ import com.tokenwatch.core.ui.theme.Monumental
 import com.tokenwatch.core.ui.theme.ProviderColors
 import com.tokenwatch.core.ui.theme.TokenWatchTheme
 import com.tokenwatch.core.util.Format
-import com.tokenwatch.domain.model.AiProvider
+import com.tokenwatch.domain.model.AccountKey
 import com.tokenwatch.domain.model.QuotaWindow
 import java.time.Instant
 import java.util.Locale
 
 @Composable
 fun DashboardScreen(
-    onProviderClick: (AiProvider) -> Unit,
+    onProviderClick: (AccountKey) -> Unit,
     onOpenConnections: () -> Unit,
-    onSignIn: (AiProvider) -> Unit,
+    onSignIn: (AccountKey) -> Unit,
     viewModel: DashboardViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -100,8 +100,8 @@ fun DashboardScreen(
 fun DashboardContent(
     state: DashboardUiState,
     onRefreshAll: () -> Unit,
-    onSignIn: (AiProvider) -> Unit,
-    onProviderClick: (AiProvider) -> Unit,
+    onSignIn: (AccountKey) -> Unit,
+    onProviderClick: (AccountKey) -> Unit,
     onOpenConnections: () -> Unit,
 ) {
     val content = state as? DashboardUiState.Content
@@ -162,24 +162,24 @@ fun DashboardContent(
                         item(key = "pass") {
                             // The header's "all read … ago" already carries how old the oldest reading is.
                             Box(Modifier.padding(bottom = 14.dp)) {
-                                Pass(state, pass, onRefreshAll, onClick = { pass?.let { onProviderClick(it.provider) } })
+                                Pass(state, pass, onRefreshAll, onClick = { pass?.let { onProviderClick(it.account) } })
                             }
                         }
-                        items(failures, key = { "slip-" + it.provider.name }) { snapshot ->
+                        items(failures, key = { "slip-" + it.account.id }) { snapshot ->
                             val failure = snapshot.lastFailure ?: return@items
                             ErrataSlip(
-                                provider = snapshot.provider,
+                                account = snapshot.account,
                                 failure = failure,
                                 now = state.now,
                                 actionLabel = if (failure.needsReconnect) "Sign in" else null,
-                                onAction = { onSignIn(snapshot.provider) },
+                                onAction = { onSignIn(snapshot.account) },
                                 modifier = Modifier.animateItem(),
                             )
                         }
                         item(key = "head") { BoardHead() }
                         var rank = 0
                         val ranks = state.rows.map { row -> if (row is BoardRow.Band && row.window.leftPercent != null) ++rank else null }
-                        items(state.rows.size, key = { i -> state.rows[i].let { if (it is BoardRow.Band) it.window.key.toString() else "empty-" + it.provider.name } }) { i ->
+                        items(state.rows.size, key = { i -> state.rows[i].let { if (it is BoardRow.Band) it.window.key.toString() else "empty-" + it.account.id } }) { i ->
                             when (val row = state.rows[i]) {
                                 is BoardRow.Band -> QuotaBand(
                                     window = row.window,
@@ -188,11 +188,12 @@ fun DashboardContent(
                                     rank = ranks[i],
                                     stale = row.stale,
                                     changed = row.window.key in state.changed,
-                                    onClick = { onProviderClick(row.provider) },
+                                    accountLabel = row.accountLabel,
+                                    onClick = { onProviderClick(row.account) },
                                     // Re-ranking slides rows to their new place instead of jumping.
                                     modifier = Modifier.animateItem(),
                                 )
-                                is BoardRow.Empty -> EmptyBand(row.provider, row.note, Modifier.animateItem(), onClick = { onProviderClick(row.provider) })
+                                is BoardRow.Empty -> EmptyBand(row.account, row.note, Modifier.animateItem(), onClick = { onProviderClick(row.account) })
                             }
                         }
                     }
@@ -209,7 +210,7 @@ fun DashboardContent(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Pass(state: DashboardUiState.Content, band: BoardRow.Band?, onRefresh: () -> Unit, onClick: () -> Unit) {
-    val windows = state.providers.filter { it.isActive }.flatMap { s -> s.quotaWindows.map { s.provider to it } }
+    val windows = state.providers.filter { it.isActive }.flatMap { s -> s.quotaWindows.map { s.account to it } }
     val sentence = verdict(windows, state.limits, state.now)
     // The first thing a screen reader lands on; pulling is the only refresh gesture, so it's offered here too.
     val a11y = Modifier.semantics(mergeDescendants = true) {
@@ -222,9 +223,10 @@ private fun Pass(state: DashboardUiState.Content, band: BoardRow.Band?, onRefres
     }
     val window = band.window
     val provider = window.provider
+    val name = window.account.displayName
     val ink = Concourse.SignInk
     val ground = MaterialTheme.colorScheme.background
-    val snapshot = state.providers.first { it.provider == provider }
+    val snapshot = state.providers.first { it.account == window.account }
     val line = state.limits?.forWindow(window)
     val past = window.isPastLine(state.limits)
     val stub = 124.dp
@@ -232,7 +234,7 @@ private fun Pass(state: DashboardUiState.Content, band: BoardRow.Band?, onRefres
         Modifier
             .fillMaxWidth()
             .background(ProviderColors.band(provider))
-            .clickable(onClickLabel = "Open ${provider.displayName}", role = Role.Button, onClick = onClick)
+            .clickable(onClickLabel = "Open $name", role = Role.Button, onClick = onClick)
             .drawWithContent {
                 drawContent()
                 // The perforation: two punched notches and a dashed tear line.
@@ -255,7 +257,7 @@ private fun Pass(state: DashboardUiState.Content, band: BoardRow.Band?, onRefres
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 SignPlate(provider, 30.dp)
                 Text(
-                    "${provider.displayName} ${window.label.lowercase(Locale.getDefault())} runs out next",
+                    "$name ${window.label.lowercase(Locale.getDefault())} runs out next",
                     // Balanced lines, so "next" never sits alone.
                     style = MaterialTheme.typography.titleLarge.copy(lineBreak = LineBreak.Heading),
                     color = ink,
@@ -332,12 +334,12 @@ internal fun QuotaWindow.isNearLine(limits: AlertLimits?): Boolean {
  * leads, then one close to it; otherwise it's all clear and names the lowest window. The reset
  * time is added only when the page gave one that is still ahead.
  */
-internal fun verdict(windows: List<Pair<AiProvider, QuotaWindow>>, limits: AlertLimits?, now: Instant): String {
+internal fun verdict(windows: List<Pair<AccountKey, QuotaWindow>>, limits: AlertLimits?, now: Instant): String {
     val read = windows.filter { it.second.leftPercent != null }.sortedBy { it.second.leftPercent }
     if (read.isEmpty()) return "No readings yet. Pull down to read them."
     fun near(window: QuotaWindow) = window.isNearLine(limits)
-    val (provider, window) = read.firstOrNull { it.second.isPastLine(limits) } ?: read.firstOrNull { near(it.second) } ?: read.first()
-    val name = "${provider.displayName} ${window.label.lowercase(Locale.getDefault())}"
+    val (account, window) = read.firstOrNull { it.second.isPastLine(limits) } ?: read.firstOrNull { near(it.second) } ?: read.first()
+    val name = "${account.displayName} ${window.label.lowercase(Locale.getDefault())}"
     val reading = "${Format.percent(window.leftPercent ?: 0.0)} left" +
         (window.resetsAt?.takeIf { it.isAfter(now) }?.let { ", " + Format.resetLabel(it, now).replaceFirstChar(Char::lowercaseChar) } ?: "")
     return when {

@@ -30,16 +30,19 @@ colors:
   band-gemini: "#8DB8FF"
   band-copilot: "#B79CFF"
   band-grok: "#99A1AE"
+  band-antigravity: "#E3C44F"
   line-claude-light: "#C15F3C"
   line-codex-light: "#0A7F62"
   line-gemini-light: "#2F6FD6"
   line-copilot-light: "#8250DF"
   line-grok-light: "#55606E"
+  line-antigravity-light: "#846500"
   line-claude-dark: "#E08B6B"
   line-codex-dark: "#3CCB9C"
   line-gemini-dark: "#6FA8FF"
   line-copilot-dark: "#A371F7"
   line-grok-dark: "#B4BFCC"
+  line-antigravity-dark: "#E3C44F"
 typography:
   monumental:
     fontFamily: "Inter"
@@ -233,7 +236,7 @@ A neutral stone-and-black signage palette with five provider band colours that c
 - **Concourse Chalk** (ink-dark): The dark theme's text, filled-button plate and the bar's selected tab.
 
 ### Secondary: provider bands
-- **Claude Terracotta** (band-claude), **Codex Green** (band-codex), **Gemini Blue** (band-gemini), **Copilot Violet** (band-copilot), **Grok Steel** (band-grok): The fill of each sign band, the whole boarding pass, the mini bands on Accounts, the widget bands, and the launcher icon's bands. They are identical in both themes and light enough that Sign Ink reads on them at 7:1 or better. Grok's mark is black and white, so its band is steel.
+- **Claude Terracotta** (band-claude), **Codex Green** (band-codex), **Gemini Blue** (band-gemini), **Copilot Violet** (band-copilot), **Grok Steel** (band-grok), **Antigravity Gold** (band-antigravity): The fill of each sign band, the whole boarding pass, the mini bands on Accounts, the widget bands, and the launcher icon's bands. They are identical in both themes and light enough that Sign Ink reads on them at 7:1 or better. Grok's mark is black and white, so its band is steel.
 
 ### Tertiary: provider lines
 - **Provider lines** (line-*-light / line-*-dark): Each provider's brand hue, tuned per ground for at least 3:1. They are used only for lines and marks drawn directly on the ground, such as the history chart. Never use a line colour as a band fill, or a band colour as a line on the ground.
@@ -310,7 +313,7 @@ One quota window as a hung sign, at least 56dp tall and full width. From left: a
 The pass is issued for the first ranked band with a real reading. It is the full band colour with a 30dp plate, the "runs out next" headline, fact pairs (PLAN only when the page reports it, BACK, YOUR LINE, falling back to "not shown" / "alerts off"), an optional alert-rose tag, and the perforated 124dp stub with LEFT over the Monumental percent. Tapping it opens the provider. Its accessibility node reads the verdict sentence and offers a "Refresh usage" action.
 
 ### Pictogram Plate
-A provider mark at 60% of the plate size on a square Sign Ink plate: 26dp on bands, 28dp on Accounts, 30dp on the pass, 16dp in widgets. Monochrome marks (Codex, Copilot, Grok) are tinted white. When the provider isn't connected, the plate stays black and the mark dims to 45%.
+A provider mark at 60% of the plate size on a square Sign Ink plate: 26dp on bands, 28dp on Accounts, 30dp on the pass, 16dp in widgets. Monochrome marks (Codex, Copilot, Grok, Antigravity) are tinted white. When the provider isn't connected, the plate stays black and the mark dims to 45%.
 
 ### Empty Row
 A provider with no band to hang: a dashed frame on the ground, a muted plate, the name and a note ("Not connected", "Couldn't read usage", "Nothing reported yet"), and "–" in the Numeral slot.

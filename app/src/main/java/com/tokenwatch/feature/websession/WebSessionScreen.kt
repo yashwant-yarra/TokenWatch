@@ -47,6 +47,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tokenwatch.BuildConfig
 import com.tokenwatch.core.ui.components.BenchHeader
+import com.tokenwatch.core.ui.components.InfoNote
 import com.tokenwatch.core.ui.components.PlateButton
 import com.tokenwatch.core.ui.components.Rule
 import com.tokenwatch.data.web.UsagePageSpec
@@ -64,7 +65,7 @@ fun WebSessionScreen(
         if (state.savedAt != null) onSaved()
     }
     WebSessionContent(
-        providerName = viewModel.provider.displayName,
+        accountName = viewModel.account.displayName,
         spec = viewModel.spec,
         state = state,
         onBack = onBack,
@@ -74,7 +75,7 @@ fun WebSessionScreen(
 
 @Composable
 private fun WebSessionContent(
-    providerName: String,
+    accountName: String,
     spec: UsagePageSpec,
     state: WebSessionUiState,
     onBack: () -> Unit,
@@ -82,8 +83,12 @@ private fun WebSessionContent(
 ) {
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = { BenchHeader("Connect $providerName", onBack = onBack) },
+        topBar = { BenchHeader("Connect $accountName", onBack = onBack) },
     ) { padding ->
+        if (!spec.canOpen()) {
+            InfoNote(CANT_SEPARATE, Modifier.padding(padding).padding(20.dp))
+            return@Scaffold
+        }
         UsageWebView(
             spec = spec,
             state = state,
@@ -103,7 +108,7 @@ private fun UsageWebView(
     val context = LocalContext.current
     val activity = context.findActivity()
     val usageHost = remember(spec) { Uri.parse(spec.url).host }
-    val webView = remember(spec.provider) { WebView(context) }
+    val webView = remember(spec) { WebView(context) }
     var blockedHost by remember { mutableStateOf<String?>(null) }
     var popup by remember { mutableStateOf<WebView?>(null) }
     DisposableEffect(popup) {
@@ -161,7 +166,8 @@ private fun UsageWebView(
             Text(
                 blockedHost?.let { "This sign-in option opens $it, which this app doesn't allow. Choose another way to sign in." }
                     ?: state.message
-                    ?: GOOGLE_HINT.takeIf { pageHost == GOOGLE_HOST && usageHost != GEMINI_HOST }
+                    ?: GOOGLE_HINT.takeIf { pageHost == GOOGLE_HOST && usageHost?.endsWith(".google.com") != true }
+                    ?: ANTIGRAVITY_HINT.takeIf { pageHost == ANTIGRAVITY_HOST }
                     ?: CLAUDE_EMAIL_HINT.takeIf { pageUrl?.startsWith(CLAUDE_LOGIN_URL) == true }
                     ?: "Sign in and open the usage page. Usage is saved automatically once it appears.",
                 style = MaterialTheme.typography.bodySmall,
@@ -272,13 +278,17 @@ internal fun WebView.extract(spec: UsagePageSpec, onResult: (String?) -> Unit) =
     }
 
 private const val GOOGLE_HOST = "accounts.google.com"
-private const val GEMINI_HOST = "gemini.google.com"
+private const val ANTIGRAVITY_HOST = "antigravity.google.com"
 private const val GOOGLE_ACCOUNT_HOST = "myaccount.google.com"
 
 // Google refuses sign-in for other companies' apps inside embedded web views, and that check can't be
 // honestly worked around. Email sign-in reaches the same account.
 private const val GOOGLE_HINT = "If Google says this browser or app isn't secure, go back and choose " +
     "\"Continue with email\" with the same address."
+
+// An account new to Antigravity's web app gets its introduction first, which doesn't lead back to the usage page.
+private const val ANTIGRAVITY_HINT = "Usage is saved automatically once it appears. If Antigravity shows its " +
+    "introduction, finish it, then open Settings and Models."
 
 private const val CLAUDE_LOGIN_URL = "https://claude.ai/login"
 

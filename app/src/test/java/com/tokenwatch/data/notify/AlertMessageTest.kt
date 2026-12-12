@@ -1,6 +1,11 @@
 package com.tokenwatch.data.notify
 
 import com.tokenwatch.domain.model.AiProvider
+import com.tokenwatch.domain.model.ConnectionStatus
+import com.tokenwatch.domain.model.IntegrationStatus
+import com.tokenwatch.domain.model.ProviderCapabilities
+import com.tokenwatch.domain.model.ProviderConnection
+import com.tokenwatch.domain.model.ProviderSnapshot
 import com.tokenwatch.domain.model.QuotaWindow
 import com.tokenwatch.domain.model.QuotaWindowType
 import com.tokenwatch.domain.model.UsageSource
@@ -45,6 +50,24 @@ class AlertMessageTest {
     fun monthlyWindowIsCalledMonthly() {
         assertEquals("Copilot monthly usage at 80%", alertMessage("Copilot", alert(QuotaWindowType.MONTHLY, 80.0, null), now)!!.title)
         assertEquals("Copilot monthly limit reached", alertMessage("Copilot", alert(QuotaWindowType.MONTHLY, 100.0, null), now)!!.title)
+    }
+
+    @Test
+    fun aWindowIsNamedByItsLabelWhenTheAccountHasOthersOfItsKind() {
+        fun window(label: String, type: QuotaWindowType) = alert(type, 80.0, null).window.copy(windowId = label, label = label)
+        val gemini = window("Gemini weekly", QuotaWindowType.WEEKLY)
+        val session = window("Gemini session", QuotaWindowType.ROLLING_HOURS)
+        val snapshot = ProviderSnapshot(
+            connection = ProviderConnection(AiProvider.ANTIGRAVITY, ConnectionStatus.CONNECTED, IntegrationStatus.PARTIAL_SUPPORT, ProviderCapabilities.NONE),
+            quotaWindows = listOf(gemini, window("Claude and GPT weekly", QuotaWindowType.WEEKLY), session),
+        )
+        assertEquals("Gemini weekly", snapshot.kindOf(gemini))
+        assertEquals("session", snapshot.kindOf(session))
+        assertEquals(
+            "Antigravity Gemini weekly usage at 80%",
+            alertMessage("Antigravity", UsageAlert(gemini, 75), now, snapshot.kindOf(gemini))!!.title,
+        )
+        assertEquals("Antigravity Gemini weekly limit reset", resetMessage("Antigravity", gemini, now, snapshot.kindOf(gemini)).title)
     }
 
     @Test

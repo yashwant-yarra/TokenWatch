@@ -4,7 +4,9 @@ import com.tokenwatch.data.local.ReadingDao
 import com.tokenwatch.data.local.ReadingEntity
 import com.tokenwatch.data.local.SnapshotDao
 import com.tokenwatch.data.local.SnapshotEntity
+import com.tokenwatch.data.web.SanitizedQuotaPayload
 import com.tokenwatch.data.web.parseSanitizedQuotaPayload
+import com.tokenwatch.domain.model.AccountKey
 import com.tokenwatch.domain.model.AiProvider
 import com.tokenwatch.domain.model.ConnectionStatus
 import com.tokenwatch.domain.model.IntegrationStatus
@@ -29,6 +31,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 
 @Singleton
@@ -40,18 +44,21 @@ class UsageRepositoryImpl @Inject constructor(
     private val alerts: UsageAlertSink,
 ) : UsageRepository {
 
-    private val _refreshing = MutableStateFlow<Set<AiProvider>>(emptySet())
-    override val refreshing: StateFlow<Set<AiProvider>> = _refreshing.asStateFlow()
+    private val _refreshing = MutableStateFlow<Set<AccountKey>>(emptySet())
+    override val refreshing: StateFlow<Set<AccountKey>> = _refreshing.asStateFlow()
+
+    // Keeps a read that's being saved from interleaving with signing that account out.
+    private val writes = Mutex()
 
     private val _hasRefreshed = MutableStateFlow(false)
     override val hasRefreshed: StateFlow<Boolean> = _hasRefreshed.asStateFlow()
 
     override val snapshots: Flow<List<ProviderSnapshot>> = dao.observeAll()
-        .map { rows -> rows.mapNotNull(::decode).sortedBy { it.provider.ordinal } }
+        .map { rows -> rows.mapNotNull(::decode).sortedBy { it.account } }
         .distinctUntilChanged()
 
-    override fun snapshot(provider: AiProvider): Flow<ProviderSnapshot?> =
-        snapshots.map { list -> list.firstOrNull { it.provider == provider } }.distinctUntilChanged()
+    override fun snapshot(account: AccountKey): Flow<ProviderSnapshot?> =
+        snapshots.map { list -> list.firstOrNull { it.account == account } }.distinctUntilChanged()
 
     override suspend fun refreshAll() {
         AiProvider.entries.forEach { provider ->
@@ -60,21 +67,36 @@ class UsageRepositoryImpl @Inject constructor(
         _hasRefreshed.value = true
     }
 
-    override suspend fun disconnect(provider: AiProvider) {
-        write(ProviderSnapshot(connection = placeholderConnection(provider)))
-        // Signing out removes that provider's usage from the device, history included.
-        readings.deleteProvider(provider.name)
+    override suspend fun disconnect(account: AccountKey) {
+        _refreshing.update { it - account }
+        writes.withLock {
+            // Signing out removes that account's usage from the device, history included. History goes first:
+            // the snapshot going away closes the account's screen, which would cancel anything after it.
+            readings.deleteProvider(account.id)
+            if (account.number == 1) write(ProviderSnapshot(connection = placeholderConnection(account.provider))) else dao.delete(account.id)
+        }
     }
 
-    override fun requestRefresh(provider: AiProvider) = _refreshing.update { it + provider }
+    override fun requestRefresh(account: AccountKey) = _refreshing.update { it + account }
 
-    override suspend fun saveWebPayload(provider: AiProvider, rawJson: String) {
+    override suspend fun saveWebPayload(account: AccountKey, rawJson: String, signIn: Boolean) {
         val observedAt = clock.instant()
-        val payload = parseSanitizedQuotaPayload(json, rawJson, provider, observedAt)
-        val old = dao.get(provider.name)?.let(::decode)
-        val snapshot = ProviderSnapshot(
+        val payload = parseSanitizedQuotaPayload(json, rawJson, account, observedAt)
+        val (old, snapshot) = writes.withLock {
+            val old = dao.get(account.id)?.let(::decode)
+            check(signIn || old?.isActive == true) { "${account.id} is not connected" }
+            val snapshot = connectedSnapshot(account, payload, old, observedAt)
+            write(snapshot)
+            record(payload.windows)
+            old to snapshot
+        }
+        alerts.onUsageRead(old, snapshot)
+    }
+
+    private fun connectedSnapshot(account: AccountKey, payload: SanitizedQuotaPayload, old: ProviderSnapshot?, observedAt: Instant) =
+        ProviderSnapshot(
             connection = ProviderConnection(
-                provider = provider,
+                provider = account.provider,
                 status = ConnectionStatus.CONNECTED,
                 integrationStatus = IntegrationStatus.PARTIAL_SUPPORT,
                 capabilities = ProviderCapabilities(
@@ -87,26 +109,26 @@ class UsageRepositoryImpl @Inject constructor(
                 accountLabel = payload.accountLabel ?: old?.connection?.accountLabel,
                 integrationNote = "Usage is read on-device from the provider's signed-in usage page.",
                 lastSyncedAt = observedAt,
+                accountNumber = account.number,
             ),
             quotaWindows = payload.windows,
             fetchedAt = observedAt,
         )
-        write(snapshot)
-        record(payload.windows)
-        alerts.onUsageRead(old, snapshot)
-    }
 
-    override suspend fun finishRefresh(provider: AiProvider, failure: UsageFailure?) {
+    override suspend fun finishRefresh(account: AccountKey, failure: UsageFailure?) {
         if (failure != null) {
-            dao.get(provider.name)?.let(::decode)?.let { old ->
-                val status = if (failure == UsageFailure.AuthExpired) ConnectionStatus.EXPIRED else old.connection.status
-                write(old.copy(connection = old.connection.copy(status = status), lastFailure = failure))
+            writes.withLock {
+                // Signed out while the read was running: there is nothing left to mark.
+                dao.get(account.id)?.let(::decode)?.takeIf { it.isActive }?.let { old ->
+                    val status = if (failure == UsageFailure.AuthExpired) ConnectionStatus.EXPIRED else old.connection.status
+                    write(old.copy(connection = old.connection.copy(status = status), lastFailure = failure))
+                }
             }
         }
-        _refreshing.update { it - provider }
+        _refreshing.update { it - account }
     }
 
-    override suspend fun clearCache() {
+    override suspend fun clearCache() = writes.withLock {
         dao.clear()
         readings.clear()
         AiProvider.entries.forEach { write(ProviderSnapshot(connection = placeholderConnection(it))) }
@@ -115,7 +137,7 @@ class UsageRepositoryImpl @Inject constructor(
     private suspend fun write(snapshot: ProviderSnapshot) {
         dao.upsert(
             SnapshotEntity(
-                provider = snapshot.provider.name,
+                provider = snapshot.account.id,
                 json = json.encodeToString(ProviderSnapshot.serializer(), snapshot),
                 updatedAtMillis = clock.millis(),
             ),
@@ -133,18 +155,18 @@ class UsageRepositoryImpl @Inject constructor(
         integrationNote = "Usage is read from the provider page in a private on-device web session.",
     )
 
-    override fun history(provider: AiProvider, since: Instant): Flow<List<QuotaWindow>> =
-        readings.observeSince(provider.name, since.toEpochMilli()).map { rows -> rows.mapNotNull(::toWindow) }
+    override fun history(account: AccountKey, since: Instant): Flow<List<QuotaWindow>> =
+        readings.observeSince(account.id, since.toEpochMilli()).map { rows -> rows.mapNotNull(::toWindow) }
 
     override fun historyAll(since: Instant): Flow<List<QuotaWindow>> =
         readings.observeAllSince(since.toEpochMilli()).map { rows -> rows.mapNotNull(::toWindow) }
 
     /** A stored reading back as a window; rows from a provider or window type this build doesn't know are skipped. */
     private fun toWindow(row: ReadingEntity): QuotaWindow? {
-        val provider = AiProvider.entries.firstOrNull { it.name == row.provider } ?: return null
+        val account = AccountKey.parse(row.provider) ?: return null
         val type = runCatching { QuotaWindowType.valueOf(row.windowType) }.getOrNull() ?: return null
         return QuotaWindow(
-            provider = provider,
+            provider = account.provider,
             windowId = row.windowId,
             label = row.label,
             windowType = type,
@@ -152,6 +174,7 @@ class UsageRepositoryImpl @Inject constructor(
             resetsAt = row.resetsAtMillis?.let(Instant::ofEpochMilli),
             observedAt = Instant.ofEpochMilli(row.observedAtMillis),
             source = UsageSource.WEB_PAGE,
+            accountNumber = account.number,
         )
     }
 
@@ -160,7 +183,7 @@ class UsageRepositoryImpl @Inject constructor(
         readings.insertAll(
             windows.map {
                 ReadingEntity(
-                    provider = it.provider.name,
+                    provider = it.account.id,
                     windowId = it.windowId,
                     label = it.label,
                     windowType = it.windowType.name,

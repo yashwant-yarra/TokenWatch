@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.Flow
 @Entity(tableName = "usage_readings", indices = [Index(value = ["provider", "observedAtMillis"])])
 data class ReadingEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /** The account's id, as in [SnapshotEntity.provider]. */
     val provider: String,
     val windowId: String,
     val label: String,

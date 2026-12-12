@@ -19,6 +19,7 @@ import com.tokenwatch.core.ui.components.alertLimits
 import com.tokenwatch.core.ui.components.isPastLine
 import com.tokenwatch.core.ui.theme.ProviderColors
 import com.tokenwatch.core.util.Format
+import com.tokenwatch.domain.model.AccountKey
 import com.tokenwatch.domain.model.AiProvider
 import com.tokenwatch.domain.model.AppSettings
 import com.tokenwatch.domain.model.ProviderSnapshot
@@ -52,7 +53,7 @@ enum class WidgetKind(val title: String, val includes: (QuotaWindowType) -> Bool
  * usage has crossed it, by the same rule as the app ([isPastLine]).
  */
 data class WidgetMeter(
-    val provider: AiProvider,
+    val account: AccountKey,
     val usedPercent: Double?,
     val windowLabel: String? = null,
     val alertUsed: Int? = null,
@@ -61,30 +62,39 @@ data class WidgetMeter(
     val leftPercent: Double? get() = usedPercent?.let { (100.0 - it).coerceIn(0.0, 100.0) }
 }
 
-/** One meter per provider, always in the same order, so bands never swap places. */
+/** Each provider's first connected account (its account 1 when none is), for widgets with one meter per provider. */
+fun firstAccounts(snapshots: List<ProviderSnapshot>): List<AccountKey> =
+    AiProvider.entries.map { provider ->
+        snapshots.filter { it.provider == provider && it.isActive }.minOfOrNull { it.account } ?: AccountKey(provider)
+    }
+
+/**
+ * One meter per account, always in the same order, so bands never swap places. An account with several
+ * windows of the kind (Antigravity's model groups) shows the one closest to its limit.
+ */
 fun widgetMeters(
     snapshots: List<ProviderSnapshot>,
     kind: WidgetKind,
     limits: AlertLimits? = null,
-    providers: List<AiProvider> = kind.providers,
+    accounts: List<AccountKey> = CustomWidgetConfig.of(kind, snapshots).shown,
 ): List<WidgetMeter> =
-    providers.map { provider ->
-        val snapshot = snapshots.firstOrNull { it.provider == provider }?.takeIf { it.isActive }
-        val window = snapshot?.quotaWindows?.firstOrNull { kind.includes(it.windowType) }
-        WidgetMeter(provider, window?.usedPercent, window?.label, window?.let { limits?.forWindow(it) }, window?.isPastLine(limits) == true)
+    accounts.map { account ->
+        val snapshot = snapshots.firstOrNull { it.account == account }?.takeIf { it.isActive }
+        val window = snapshot?.quotaWindows?.filter { kind.includes(it.windowType) }?.maxByOrNull { it.usedPercent ?: -1.0 }
+        WidgetMeter(account, window?.usedPercent, window?.label, window?.let { limits?.forWindow(it) }, window?.isPastLine(limits) == true)
     }
 
 /**
- * The combined widget's (glass, bar) per provider: the session window as the glass and the weekly one as
- * the bar. A provider without a session window (Copilot's monthly credits) shows its long window in both.
+ * The combined widget's (glass, bar) per account: the session window as the glass and the weekly one as
+ * the bar. An account with only one of the two shows it as the glass, with no bar to repeat it.
  */
 fun combinedMeters(
     snapshots: List<ProviderSnapshot>,
     limits: AlertLimits? = null,
-    providers: List<AiProvider> = WidgetKind.COMBINED.providers,
-): List<Pair<WidgetMeter, WidgetMeter>> =
-    widgetMeters(snapshots, WidgetKind.COMBINED, limits, providers).zip(widgetMeters(snapshots, WidgetKind.WEEKLY, limits, providers)) { session, weekly ->
-        (if (session.windowLabel != null) session else weekly) to weekly
+    accounts: List<AccountKey> = CustomWidgetConfig.of(WidgetKind.COMBINED, snapshots).shown,
+): List<Pair<WidgetMeter, WidgetMeter?>> =
+    widgetMeters(snapshots, WidgetKind.COMBINED, limits, accounts).zip(widgetMeters(snapshots, WidgetKind.WEEKLY, limits, accounts)) { session, weekly ->
+        if (session.windowLabel == null) weekly to null else session to weekly.takeIf { it.windowLabel != null }
     }
 
 object UsageWidgets {
@@ -109,7 +119,9 @@ object UsageWidgets {
     fun draw(context: Context, manager: AppWidgetManager, receiver: Class<*>, ids: IntArray, snapshots: List<ProviderSnapshot>, settings: AppSettings) {
         val limits = settings.alertLimits()
         ids.forEach { id ->
-            val config = fixed[receiver]?.let(CustomWidgetConfig::of) ?: CustomWidgetConfig.decode(settings.customWidgets[id])
+            val config = fixed[receiver]?.let { CustomWidgetConfig.of(it, snapshots) }
+                ?: CustomWidgetConfig.decode(settings.customWidgets[id])
+                ?: CustomWidgetConfig.of(WidgetKind.COMBINED, snapshots)
             manager.updateAppWidget(id, render(context, config, snapshots, limits))
         }
     }
@@ -127,9 +139,8 @@ object UsageWidgets {
             views.setImageViewBitmap(meterIds[i], bandBitmap(context, meter, bar))
             views.setContentDescription(
                 meterIds[i],
-                meter.provider.displayName + " " + describe(meter, kind.title) +
-                    // Copilot's two bands are the same window, so it's read once.
-                    (bar?.takeIf { it !== meter }?.let { ", " + describe(it, WidgetKind.WEEKLY.title) } ?: ""),
+                meter.account.displayName + " " + describe(meter, kind.title) +
+                    (bar?.let { ", " + describe(it, WidgetKind.WEEKLY.title) } ?: ""),
             )
         }
         val open = PendingIntent.getActivity(
@@ -160,10 +171,22 @@ object UsageWidgets {
         // Provider mark on its black plate, as on the app's board, with the reading beside it.
         val plate = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF111111.toInt() }
         draw.drawRect(0f, 0f, 22 * d, 22 * d, plate)
-        val logo = context.getDrawable(logoFor(meter.provider))!!.mutate()
-        if (meter.provider in setOf(AiProvider.CODEX, AiProvider.COPILOT, AiProvider.GROK)) logo.setTint(0xFFFFFFFF.toInt())
+        val logo = context.getDrawable(logoFor(meter.account.provider))!!.mutate()
+        if (meter.account.provider in setOf(AiProvider.CODEX, AiProvider.COPILOT, AiProvider.GROK, AiProvider.ANTIGRAVITY)) logo.setTint(0xFFFFFFFF.toInt())
         logo.setBounds((4 * d).toInt(), (4 * d).toInt(), (18 * d).toInt(), (18 * d).toInt())
         logo.draw(draw)
+        // Accounts of one provider share its mark and colour, so further ones carry their number in the plate's corner.
+        if (meter.account.number > 1) {
+            val digits = meter.account.number.toString()
+            val number = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                typeface = ResourcesCompat.getFont(context, R.font.inter_bold)
+                textSize = 10 * d
+                color = 0xFFFFFFFF.toInt()
+            }
+            val start = 21 * d - number.measureText(digits)
+            draw.drawRect(start - 1.5f * d, 12 * d, 22 * d, 22 * d, plate)
+            draw.drawText(digits, start, 21 * d, number)
+        }
         // Past the user's alert line (or nearly full when alerts are off) the numeral turns to the alert color.
         val numeral = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = ResourcesCompat.getFont(context, R.font.inter_bold)
@@ -184,7 +207,7 @@ object UsageWidgets {
             draw.drawRect(0f, top, width, top + height, paint)
             // The fill only when the window is known, so a missing reading never reads as 0%.
             m.leftPercent?.let { l ->
-                paint.color = ProviderColors.bandArgb(m.provider)
+                paint.color = ProviderColors.bandArgb(m.account.provider)
                 draw.drawRect(0f, top, width * (l / 100.0).toFloat(), top + height, paint)
             }
             // The user's alert line, ticked the same way as in the app.
@@ -198,7 +221,7 @@ object UsageWidgets {
             band(meter, 27 * d, 8 * d)
             band(bar, 37 * d, 4 * d)
         } else {
-            band(meter, 28 * d, 10 * d)
+            band(meter, 27 * d, 10 * d)
         }
         return bitmap
     }
@@ -209,6 +232,7 @@ object UsageWidgets {
         AiProvider.GEMINI -> R.drawable.ic_provider_gemini
         AiProvider.COPILOT -> R.drawable.ic_provider_copilot
         AiProvider.GROK -> R.drawable.ic_provider_grok
+        AiProvider.ANTIGRAVITY -> R.drawable.ic_provider_antigravity
     }
 }
 

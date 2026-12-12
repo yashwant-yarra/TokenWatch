@@ -142,6 +142,24 @@ if (require.main === module) {
   assert.equal(gs.windows.find(w => w.label === "Weekly").percent, 7);
   assert.ok(gs.windows.find(w => w.label === "Weekly").resetsAt);
   assert.equal(gs.planName, "Pro");
+  // Gemini in British English: 24-hour times, and the day before the month ("Resets on 17 Dec at 8:44").
+  const soonDay = soon.getDate() + " " + soon.toLocaleDateString("en-US", {month: "short"});
+  const gb = run(el("body", el("section",
+    el("section", el("div", el("div", el("strong", "Current usage"), "info"), el("strong", "0% used")), el("span", "Resets at 20:44")),
+    el("section", el("div", el("span", el("strong", "Weekly limit"), el("span", "Resets on " + soonDay + " at 8:44")), el("strong", "0% used"))))),
+    "p, strong", "current usage|weekly limit");
+  console.log(JSON.stringify(gb));
+  const at = value => { const d = new Date(value); return [d.getDate(), d.getHours(), d.getMinutes()]; };
+  const gbSession = gb.windows.find(w => w.label === "Current session").resetsAt;
+  assert.deepEqual(at(gbSession).slice(1), [20, 44]);
+  assert.ok(Date.parse(gbSession) > now && Date.parse(gbSession) - now <= 864e5 + 5000, "the next 20:44");
+  assert.deepEqual(at(gb.windows.find(w => w.label === "Weekly").resetsAt), [soon.getDate(), 8, 44]);
+  // One phrase at a time: how each time of day reads, whatever the date's style around it.
+  const resetOf = phrase => run(el("body", el("div", el("p", "Weekly limit"), el("p", "0% used"), el("p", phrase))), "p", "weekly limit").windows[0].resetsAt;
+  [["Resets at 8:44 p.m.", 20], ["Resets at 8:44 pm", 20], ["Resets at 12:44 AM", 0], ["Resets at 0:44", 0], ["Resets Thu 13:44", 13],
+    ["Resets Fri, 18 Dec at 13:44", 13], ["Resets 18 December 2030 at 8:44 PM", 20]]
+    .forEach(([phrase, hour]) => assert.deepEqual(at(resetOf(phrase)).slice(1), [hour, 44], phrase));
+  assert.equal(resetOf("Resets tomorrow at 8:44"), null, "an unknown phrase gives no time, not a guess");
   // Claude: plan read from its quota block.
   assert.equal(run(el("body", el("section", el("div", "Plan usage limits", "Max"), el("div", "Current session", "Resets in 1 hr", "5% used"))),
     "section", "current session|weekly", "Pro|Max").planName, "Max");
@@ -196,8 +214,42 @@ if (require.main === module) {
   assert.equal(real.planName, "Plus");
   assert.equal(real.windows[0].percent, 1);
   assert.equal(new Date(real.windows[0].resetsAt).getTime(), new Date(2026, 11, 4, 13, 13).getTime());
+  // Since then the date has a weekday and no year.
+  const weekday = JSON.parse(grok(el("body", el("div", "Weekly Plus Limit", "0% used", "Resets Fri, Dec 18 at 1:13 PM", "Extra Usage Credits")))).windows[0].resetsAt;
+  assert.ok(weekday, "a weekday before the date is read");
+  const reset = new Date(weekday);
+  assert.deepEqual([reset.getMonth(), reset.getDate(), reset.getHours(), reset.getMinutes()], [11, 18, 13, 13]);
+  assert.ok(reset > new Date(), "a date without a year is the next one to come");
   assert.equal(grok(el("body", el("div", "Ask Grok anything"))), null, "no usage block gives no reading");
   assert.equal(grok(el("body", el("div", "Ask Grok anything")), true), signedOut, "an accounts.x.ai sign-in link reads as signed out");
+  // Antigravity (Settings > Models, seen 2026-12-12): two model groups, each with a weekly and a five-hour limit.
+  const antigravityScript = kt.match(/val ANTIGRAVITY_SCRIPT = """([\s\S]*?)"""/)[1].replace(/\$SIGNED_OUT/g, signedOut)
+    .replace(/\$RESET_INSTANT/, () => resetJs).replace(/\$GOOGLE_ACCOUNT/, () => accountReader("GOOGLE_ACCOUNT"));
+  const antigravity = (page, account = "Google Account: Dev Person  \n(dev.person@gmail.com)") => {
+    global.document = { body: page, querySelector: q => (q.includes("SignOutOptions") ? account && { getAttribute: () => account } : account ? null : {}) };
+    return eval(antigravityScript);
+  };
+  const limit = (name, percent, text) => el("div", el("div", name), ...(text ? [el("div", text)] : []), el("div", percent));
+  const ag = JSON.parse(antigravity(el("body", el("div", "Settings", "Models", "Models & Usage", "Manage your model quota and credits."),
+    el("div", "Plan", "Your plan: Google AI Pro", "You can upgrade to a Google AI Ultra plan to receive higher rate limits."),
+    el("div", el("h3", "Gemini Models"),
+      limit("Weekly Limit Remaining", "91%", "You have used some of your weekly limit, it will fully refresh in 6 days, 20 hours."),
+      limit("Five Hour Limit Remaining", "63%", "You have used some of your 5-hour limit, it will fully refresh in 1 hour, 40 minutes.")),
+    el("div", el("h3", "Claude and GPT models"), limit("Weekly Limit Remaining", "100%"), limit("Five Hour Limit Remaining", "100%")))));
+  console.log(JSON.stringify(ag));
+  assert.equal(ag.planName, "Google AI Pro", "the plan, not the Ultra upsell");
+  assert.equal(ag.accountLabel, "dev.person@gmail.com");
+  assert.deepEqual(ag.windows.map(w => [w.windowId, w.label, w.windowType, w.percent, w.percentMeaning]), [
+    ["gemini_weekly", "Gemini weekly", "WEEKLY", 91, "REMAINING"],
+    ["gemini_session", "Gemini session", "ROLLING_HOURS", 63, "REMAINING"],
+    ["claude_and_gpt_weekly", "Claude and GPT weekly", "WEEKLY", 100, "REMAINING"],
+    ["claude_and_gpt_session", "Claude and GPT session", "ROLLING_HOURS", 100, "REMAINING"],
+  ]);
+  assert.ok(Math.abs(Date.parse(ag.windows[0].resetsAt) - (now + (6 * 24 + 20) * 3600000)) < 5000);
+  assert.ok(Math.abs(Date.parse(ag.windows[1].resetsAt) - (now + 100 * 60000)) < 5000);
+  assert.deepEqual(ag.windows.slice(2).map(w => w.resetsAt), [null, null], "an unused limit must not borrow a reset");
+  assert.equal(antigravity(el("body", el("div", "Get Anything Done with Antigravity", "Next"))), null, "the introduction gives no reading");
+  assert.equal(antigravity(el("body", el("div", "Sign in")), null), signedOut);
   // Claude: the address comes from the page's own account data, which loads asynchronously. The first
   // poll starts the lookup and holds the reading back; the next poll reports it with the address.
   (async () => {

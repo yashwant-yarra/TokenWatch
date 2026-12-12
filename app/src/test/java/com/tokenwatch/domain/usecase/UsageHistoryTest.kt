@@ -118,10 +118,10 @@ class UsageHistoryTest {
             windowOf(AiProvider.COPILOT, "monthly_credits", QuotaWindowType.MONTHLY, 0, 25.0),
         )
         val session = combinedHistory(readings, WindowGroup.SESSION)
-        assertEquals(listOf(AiProvider.CLAUDE, AiProvider.CODEX), session.map { it.provider })
+        assertEquals(listOf(AiProvider.CLAUDE, AiProvider.CODEX), session.map { it.account.provider })
         assertEquals(listOf(listOf(40.0, 45.0)), session.first().history.segments.map { seg -> seg.map { it.usedPercent } })
         // Monthly windows (Copilot's credits) sit with the weekly ones.
-        assertEquals(listOf(AiProvider.CLAUDE, AiProvider.COPILOT), combinedHistory(readings, WindowGroup.WEEKLY).map { it.provider })
+        assertEquals(listOf(AiProvider.CLAUDE, AiProvider.COPILOT), combinedHistory(readings, WindowGroup.WEEKLY).map { it.account.provider })
     }
 
     @Test
@@ -136,7 +136,7 @@ class UsageHistoryTest {
         )
         val values = valuesAt(lines, at(50), reach = Duration.ofMinutes(30))
         // Claude's 60-minute reading is nearest; Codex has nothing within reach, so it says nothing.
-        assertEquals(listOf(AiProvider.CLAUDE to 30.0), values.map { (line, point) -> line.provider to point.usedPercent })
+        assertEquals(listOf(AiProvider.CLAUDE to 30.0), values.map { (line, point) -> line.account.provider to point.usedPercent })
     }
 
     @Test

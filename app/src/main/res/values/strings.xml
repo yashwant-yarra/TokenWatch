@@ -2,11 +2,11 @@
     <string name="app_name">TokenWatch</string>
     <string name="tile_label">Lowest limit</string>
     <string name="widget_session_name">Current session</string>
-    <string name="widget_session_description">Current session usage for Claude, Codex and Gemini</string>
+    <string name="widget_session_description">Current session usage for Claude, Codex, Gemini and Antigravity</string>
     <string name="widget_weekly_name">Weekly &amp; monthly</string>
-    <string name="widget_weekly_description">Weekly usage for Claude, Codex, Gemini and Grok, and Copilot\'s monthly credits</string>
+    <string name="widget_weekly_description">Weekly usage for Claude, Codex, Gemini, Grok and Antigravity, and Copilot\'s monthly credits. Fits five</string>
     <string name="widget_combined_name">Session &amp; weekly</string>
-    <string name="widget_combined_description">Current session as a glass and weekly usage as a bar, for every provider in one row</string>
+    <string name="widget_combined_description">Current session as a glass and weekly usage as a bar, for up to five providers in one row</string>
     <string name="widget_custom_name">Custom</string>
-    <string name="widget_custom_description">The providers and style you pick in Settings</string>
+    <string name="widget_custom_description">The accounts and style you pick in Settings</string>
 </resources>

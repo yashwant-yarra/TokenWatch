@@ -1,13 +1,13 @@
 package com.tokenwatch.core.ui.components
 
 import com.tokenwatch.core.util.Format
-import com.tokenwatch.domain.model.AiProvider
+import com.tokenwatch.domain.model.AccountKey
 import com.tokenwatch.domain.model.UsageFailure
 import java.time.Duration
 import java.time.Instant
 
-fun UsageFailure.message(provider: AiProvider, now: Instant): String {
-    val name = provider.displayName
+fun UsageFailure.message(account: AccountKey, now: Instant): String {
+    val name = account.displayName
     return when (this) {
         UsageFailure.Network -> "$name usage couldn't be refreshed. You're offline or the network is unreachable."
         is UsageFailure.RateLimited -> {

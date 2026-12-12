@@ -66,6 +66,7 @@ object ProviderColors {
         AiProvider.GEMINI to Color(0xFF2F6FD6),
         AiProvider.COPILOT to Color(0xFF8250DF),
         AiProvider.GROK to Color(0xFF55606E),
+        AiProvider.ANTIGRAVITY to Color(0xFF846500),
     )
     private val dark = mapOf(
         AiProvider.CLAUDE to Color(0xFFE08B6B),
@@ -73,16 +74,19 @@ object ProviderColors {
         AiProvider.GEMINI to Color(0xFF6FA8FF),
         AiProvider.COPILOT to Color(0xFFA371F7),
         AiProvider.GROK to Color(0xFFB4BFCC),
+        AiProvider.ANTIGRAVITY to Color(0xFFE3C44F),
     )
 
     // Sign bands: the same bright panel in both themes, light enough that black sign type reads on it
-    // at 7:1 or better. Grok's mark is black and white, so its band is steel.
+    // at 7:1 or better. Grok's mark is black and white, so its band is steel;
+    // Antigravity's is gold, the hue furthest from the other five.
     private val bands = mapOf(
         AiProvider.CLAUDE to Color(0xFFE89A7B),
         AiProvider.CODEX to Color(0xFF3CCB9C),
         AiProvider.GEMINI to Color(0xFF8DB8FF),
         AiProvider.COPILOT to Color(0xFFB79CFF),
         AiProvider.GROK to Color(0xFF99A1AE),
+        AiProvider.ANTIGRAVITY to Color(0xFFE3C44F),
     )
 
     /** A provider's line colour on the ground. */

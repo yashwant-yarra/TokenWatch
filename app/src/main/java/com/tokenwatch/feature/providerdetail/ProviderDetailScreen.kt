@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,7 +56,7 @@ import com.tokenwatch.core.ui.components.connectionLabel
 import com.tokenwatch.core.ui.components.needsReconnect
 import com.tokenwatch.core.ui.theme.ProviderColors
 import com.tokenwatch.core.util.Format
-import com.tokenwatch.domain.model.AiProvider
+import com.tokenwatch.domain.model.AccountKey
 import com.tokenwatch.domain.model.ConnectionStatus
 import com.tokenwatch.domain.model.IntegrationStatus
 import java.time.ZoneId
@@ -65,17 +66,20 @@ import java.util.Locale
 @Composable
 fun ProviderDetailScreen(
     onBack: () -> Unit,
-    onWebSession: (AiProvider) -> Unit,
+    onWebSession: (AccountKey) -> Unit,
     viewModel: ProviderDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(state) {
+        if (state == ProviderDetailUiState.Removed) onBack()
+    }
     ProviderDetailContent(
-        title = viewModel.provider.displayName,
+        title = viewModel.account.displayName,
         state = state,
         onBack = onBack,
         onRefresh = viewModel::refresh,
         onHistoryRange = viewModel::setHistoryRange,
-        onConnect = { onWebSession(viewModel.provider) },
+        onConnect = { onWebSession(viewModel.account) },
         onDisconnect = viewModel::signOut,
     )
 }
@@ -97,7 +101,7 @@ fun ProviderDetailContent(
         topBar = { BenchHeader(title, onBack = onBack) },
     ) { padding ->
         when (state) {
-            ProviderDetailUiState.Loading -> LoadingState(Modifier.padding(padding))
+            ProviderDetailUiState.Loading, ProviderDetailUiState.Removed -> LoadingState(Modifier.padding(padding))
             // Pull down to turn the glasses, like the Usage tab.
             is ProviderDetailUiState.Content -> {
                 val pull = rememberPullToRefreshState()
@@ -158,7 +162,7 @@ private fun DetailBody(
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp),
     ) {
         item {
-            // The provider name is the screen title, so this line carries only its status.
+            // The account's name is the screen title, so this line carries only its status.
             Row(
                 Modifier
                     .padding(bottom = 20.dp)
@@ -193,7 +197,7 @@ private fun DetailBody(
         snapshot.lastFailure?.let { failure ->
             item {
                 ErrataSlip(
-                    provider = connection.provider,
+                    account = connection.account,
                     failure = failure,
                     now = state.now,
                     actionLabel = if (failure.needsReconnect) "Reconnect" else null,
@@ -261,7 +265,7 @@ private fun DetailBody(
         item {
             Rule()
             PlateButton(
-                "Sign out of ${connection.provider.displayName}",
+                "Sign out of ${connection.account.displayName}",
                 onDisconnect,
                 style = PlateStyle.QUIET,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

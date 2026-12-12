@@ -49,14 +49,14 @@ fun tileText(snapshots: List<ProviderSnapshot>, now: Instant): TileText {
         else -> window.resetsAt?.takeIf { it.isAfter(now) }?.let { Format.resetLabel(it, now).replaceFirstChar(Char::lowercaseChar) }
     }
     return TileText(
-        label = "${snapshot.provider.displayName} · ${Format.percent(left.coerceIn(0.0, 100.0))} left",
+        label = "${snapshot.account.displayName} · ${Format.percent(left.coerceIn(0.0, 100.0))} left",
         subtitle = listOfNotNull(window.label, detail).joinToString(" · "),
         active = true,
     )
 }
 
 /**
- * Quick Settings tile showing the window closest to empty. Tapping re-reads every connected provider
+ * Quick Settings tile showing the window closest to empty. Tapping re-reads every connected account
  * in the background; long-pressing opens the app (MainActivity handles QS_TILE_PREFERENCES).
  */
 @AndroidEntryPoint
@@ -108,7 +108,7 @@ object UsageTile {
         runCatching { TileService.requestListeningState(context, component(context)) }
     }
 
-    /** One background read of every connected provider; a tap while one is running is ignored. */
+    /** One background read of every connected account; a tap while one is running is ignored. */
     fun refresh(context: Context) {
         val request = OneTimeWorkRequestBuilder<TileRefreshWorker>()
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
@@ -128,7 +128,7 @@ object UsageTile {
     }
 }
 
-/** The tile's refresh: reads every connected provider, then redraws the tile. */
+/** The tile's refresh: reads every connected account, then redraws the tile. */
 class TileRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val repository = EntryPointAccessors.fromApplication(applicationContext, UsageRefreshWorkerEntryPoint::class.java).usageRepository()

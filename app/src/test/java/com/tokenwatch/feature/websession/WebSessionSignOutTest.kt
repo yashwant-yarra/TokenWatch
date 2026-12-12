@@ -21,6 +21,7 @@ class WebSessionSignOutTest {
             assertFalse(provider.name, domains.any { it.endsWith("google.com") || it.endsWith("apple.com") || it == "x.com" })
         }
         assertTrue("google.com" in UsagePageSpec.forProvider(AiProvider.GEMINI).sessionDomains)
+        assertTrue("google.com" in UsagePageSpec.forProvider(AiProvider.ANTIGRAVITY).sessionDomains)
     }
 
     @Test

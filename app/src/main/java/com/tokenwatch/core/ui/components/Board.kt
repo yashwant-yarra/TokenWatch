@@ -47,6 +47,7 @@ import com.tokenwatch.core.ui.theme.Numeral
 import com.tokenwatch.core.ui.theme.ProviderColors
 import com.tokenwatch.core.ui.theme.signColors
 import com.tokenwatch.core.util.Format
+import com.tokenwatch.domain.model.AccountKey
 import com.tokenwatch.domain.model.AiProvider
 import com.tokenwatch.domain.model.QuotaWindow
 import java.time.Instant
@@ -68,7 +69,7 @@ fun SignPlate(provider: AiProvider, size: Dp = 26.dp, muted: Boolean = false) {
  * One quota window as a hung sign band: the provider-coloured length is what's left, the empty track
  * what's used. Type is black over the colour and ground-coloured over the track, so it reads across
  * both in either theme. [changed] inverts the track until the user has seen the new reading; [stale]
- * keeps the last reading in a dashed band.
+ * keeps the last reading in a dashed band. [accountLabel] tells apart accounts of one provider.
  */
 @Composable
 fun QuotaBand(
@@ -80,9 +81,11 @@ fun QuotaBand(
     showProvider: Boolean = true,
     stale: Boolean = false,
     changed: Boolean = false,
+    accountLabel: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
     val provider = window.provider
+    val name = window.account.displayName
     val left = window.leftPercent
     val target = ((left ?: 0.0) / 100.0).toFloat()
     // Bands carry mass: a new reading slides the fill there and lets it overshoot a little before settling.
@@ -101,21 +104,24 @@ fun QuotaBand(
     val tick = if (past) colors.error else colors.outline
     val dash = colors.outline
     val reset = window.resetsAt?.let { Format.backLabel(it, now) }
-    val title = if (showProvider) provider.displayName else window.label
+    val title = if (showProvider) name else window.label
     val meta = listOfNotNull(
         window.label.takeIf { showProvider },
         "changed".takeIf { changed },
         reset,
         // How old a stale reading is, so 9 hours ago never passes for just now.
         "read ${Format.ago(window.observedAt, now)}".takeIf { stale },
+        // Last, so a long address is what gets cut off.
+        accountLabel,
     ).joinToString(" · ")
     val description = buildString {
-        append(provider.displayName).append(' ').append(window.label).append(": ")
+        append(name).append(' ').append(window.label).append(": ")
         append(left?.let { "${Format.percent(it)} left" } ?: "percentage not reported")
         reset?.let { append(". ").append(it) }
         line?.let { append(". Alert line at ${100 - it}% left") }
         if (past) append(". Past the alert line")
         if (changed) append(". Changed since you last looked")
+        accountLabel?.let { append(". Account ").append(it) }
         if (stale) append(". Last reading, from ${Format.ago(window.observedAt, now)}")
     }
     val text: @Composable (Color) -> Unit = { ink ->
@@ -134,7 +140,7 @@ fun QuotaBand(
                 }
                 if (meta.isNotEmpty()) {
                     // Wraps rather than cutting off the reset time at large text sizes.
-                    Text(meta, style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.78f), maxLines = 2)
+                    Text(meta, style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.78f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
             RollingText(left?.let(Format::percent) ?: "–", style = Numeral, color = ink)
@@ -153,7 +159,7 @@ fun QuotaBand(
                 line?.let { drawAlertTick(size.width * (100 - it) / 100f, tick) }
                 if (stale) drawDashedFrame(dash)
             }
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClickLabel = "Open ${provider.displayName}", onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClickLabel = "Open $name", onClick = onClick) else Modifier)
             .clearAndSetSemantics { contentDescription = description },
         contentAlignment = Alignment.CenterStart,
     ) {
@@ -167,9 +173,9 @@ fun QuotaBand(
     }
 }
 
-/** A provider with no band to hang: not connected, or nothing reported. A dashed frame with its note. */
+/** An account with no band to hang: not connected, or nothing reported. A dashed frame with its note. */
 @Composable
-fun EmptyBand(provider: AiProvider, note: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+fun EmptyBand(account: AccountKey, note: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val dash = MaterialTheme.colorScheme.outline
     Row(
@@ -177,14 +183,14 @@ fun EmptyBand(provider: AiProvider, note: String, modifier: Modifier = Modifier,
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .drawBehind { drawDashedFrame(dash) }
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClickLabel = "Open ${provider.displayName}", onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClickLabel = "Open ${account.displayName}", onClick = onClick) else Modifier)
             .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        SignPlate(provider, 26.dp, muted = true)
+        SignPlate(account.provider, 26.dp, muted = true)
         Column(Modifier.weight(1f)) {
-            Text(provider.displayName, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, fontSize = 15.sp), color = muted)
+            Text(account.displayName, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, fontSize = 15.sp), color = muted)
             Text(note, style = MaterialTheme.typography.bodySmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Text("–", style = Numeral, color = muted)

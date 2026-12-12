@@ -11,7 +11,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.tokenwatch.data.web.UsagePageSpec
-import com.tokenwatch.domain.model.AiProvider
+import com.tokenwatch.domain.model.AccountKey
 import com.tokenwatch.domain.model.ConnectionStatus
 import com.tokenwatch.domain.model.UsageFailure
 import com.tokenwatch.domain.repository.SettingsRepository
@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 /**
- * Schedules the background read of every connected provider. Android's periodic work can't run more
+ * Schedules the background read of every connected account. Android's periodic work can't run more
  * often than every 15 minutes, so each run instead queues the next one-off run [minutes] later.
  * Android may still delay runs while the phone is idle.
  */
@@ -70,7 +70,7 @@ interface UsageRefreshWorkerEntryPoint {
 }
 
 /**
- * Reads each connected provider's usage page in a web view that is never shown, using the sign-in
+ * Reads each connected account's usage page in a web view that is never shown, using the sign-in
  * already saved in the app. Only sign-outs are recorded as failures: a page that is merely slow in
  * the background shouldn't put an error on the dashboard.
  */
@@ -89,26 +89,27 @@ class UsageRefreshWorker(context: Context, params: WorkerParameters) : Coroutine
 }
 
 /**
- * Reads every connected provider in turn, in web views that are never shown. Only sign-outs are
+ * Reads every connected account in turn, in web views that are never shown. Only sign-outs are
  * recorded as failures: a page that is merely slow in the background shouldn't put an error on the dashboard.
  */
 internal suspend fun readConnectedProviders(context: Context, repository: UsageRepository) {
     val connected = repository.snapshots.first()
         .filter { it.connection.status == ConnectionStatus.CONNECTED }
-        .map { it.provider }
-    connected.forEach { provider ->
+        .map { it.account }
+    connected.forEach { account ->
         val failure = withContext(Dispatchers.Main) {
-            readInvisibleWebView(context, provider) { payload ->
-                runCatching { repository.saveWebPayload(provider, payload) }.isSuccess
+            readInvisibleWebView(context, account) { payload ->
+                runCatching { repository.saveWebPayload(account, payload) }.isSuccess
             }
         }
-        if (failure == UsageFailure.AuthExpired) repository.finishRefresh(provider, failure)
+        if (failure == UsageFailure.AuthExpired) repository.finishRefresh(account, failure)
     }
 }
 
-/** Loads [provider]'s usage page in a web view laid out at screen size but never attached to a window. Main thread only. */
-internal suspend fun readInvisibleWebView(context: Context, provider: AiProvider, save: suspend (String) -> Boolean): UsageFailure? {
-    val spec = UsagePageSpec.forProvider(provider)
+/** Loads [account]'s usage page in a web view laid out at screen size but never attached to a window. Main thread only. */
+internal suspend fun readInvisibleWebView(context: Context, account: AccountKey, save: suspend (String) -> Boolean): UsageFailure? {
+    val spec = UsagePageSpec.forAccount(account)
+    if (!spec.canOpen()) return UsageFailure.Unsupported(CANT_SEPARATE)
     val webView = WebView(context)
     return try {
         webView.configureForUsagePage(spec)

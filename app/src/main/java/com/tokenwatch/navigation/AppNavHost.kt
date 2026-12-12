@@ -50,7 +50,7 @@ import com.tokenwatch.core.ui.components.LocalBottomBarPadding
 import com.tokenwatch.core.ui.components.Rule
 import com.tokenwatch.core.ui.components.rememberHaptics
 import com.tokenwatch.core.ui.theme.signColors
-import com.tokenwatch.domain.model.AiProvider
+import com.tokenwatch.domain.model.AccountKey
 import com.tokenwatch.feature.connections.ConnectionsScreen
 import com.tokenwatch.feature.dashboard.DashboardScreen
 import com.tokenwatch.feature.history.HistoryScreen
@@ -68,11 +68,11 @@ enum class TopLevelDestination(val route: String, val label: String, val glyph: 
     SETTINGS("settings", "Settings", Glyph.SETTINGS),
 }
 
-private const val PROVIDER_ROUTE = "provider/{${ProviderDetailViewModel.ARG_PROVIDER}}"
-private const val WEB_SESSION_ROUTE = "web-session/{${WebSessionViewModel.ARG_PROVIDER}}"
+private const val PROVIDER_ROUTE = "provider/{${ProviderDetailViewModel.ARG_ACCOUNT}}"
+private const val WEB_SESSION_ROUTE = "web-session/{${WebSessionViewModel.ARG_ACCOUNT}}"
 
-private fun providerRoute(provider: AiProvider) = "provider/${provider.name}"
-private fun webSessionRoute(provider: AiProvider) = "web-session/${provider.name}"
+private fun providerRoute(account: AccountKey) = "provider/${account.id}"
+private fun webSessionRoute(account: AccountKey) = "web-session/${account.id}"
 
 private fun NavHostController.navigateTopLevel(destination: TopLevelDestination) {
     navigate(destination.route) {
@@ -128,7 +128,7 @@ fun AppNavHost() {
             composable(TopLevelDestination.SETTINGS.route) { SettingsScreen() }
             composable(
                 route = PROVIDER_ROUTE,
-                arguments = listOf(navArgument(ProviderDetailViewModel.ARG_PROVIDER) { type = NavType.StringType }),
+                arguments = listOf(navArgument(ProviderDetailViewModel.ARG_ACCOUNT) { type = NavType.StringType }),
             ) {
                 ProviderDetailScreen(
                     onBack = { navController.popBackStack() },
@@ -137,7 +137,7 @@ fun AppNavHost() {
             }
             composable(
                 route = WEB_SESSION_ROUTE,
-                arguments = listOf(navArgument(WebSessionViewModel.ARG_PROVIDER) { type = NavType.StringType }),
+                arguments = listOf(navArgument(WebSessionViewModel.ARG_ACCOUNT) { type = NavType.StringType }),
             ) {
                 WebSessionScreen(
                     onBack = { navController.popBackStack() },

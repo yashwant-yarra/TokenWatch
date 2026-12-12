@@ -9,15 +9,16 @@ import androidx.webkit.Profile
 import androidx.webkit.ProfileStore
 import androidx.webkit.WebViewFeature
 import com.tokenwatch.data.web.UsagePageSpec
-import com.tokenwatch.domain.model.AiProvider
+import com.tokenwatch.domain.model.AccountKey
 
 /**
- * Signs [provider] out of this app's web view by expiring the cookies on its own domains and
+ * Signs [account] out of this app's web view by expiring the cookies on its own domains and
  * deleting their site storage. Must run on the main thread.
  */
-fun signOutOfWebSession(provider: AiProvider) {
-    val spec = UsagePageSpec.forProvider(provider)
-    // A provider with its own cookie store holds nothing else, so all of it goes.
+fun signOutOfWebSession(account: AccountKey) {
+    val spec = UsagePageSpec.forAccount(account)
+    if (!spec.canOpen()) return
+    // An account with its own cookie store holds nothing else, so all of it goes.
     webProfileOf(spec)?.let { profile ->
         profile.clear()
         return
@@ -35,10 +36,23 @@ fun signOutOfWebSession(provider: AiProvider) {
     cookies.flush()
 }
 
-/** [spec]'s own cookie store, or null when it shares the app's (or this phone's WebView can't keep separate ones). Main thread only. */
-internal fun webProfileOf(spec: UsagePageSpec): Profile? = spec.webProfile
-    ?.takeIf { WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE) }
-    ?.let { ProfileStore.getInstance().getOrCreateProfile(it) }
+/** Whether this phone's WebView can keep several sign-ins apart. */
+internal fun separateSessionsSupported(): Boolean = WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)
+
+/** False for a further account when its sign-in can't be kept apart: opening it would use the first account's. */
+internal fun UsagePageSpec.canOpen(): Boolean = accountNumber == 1 || separateSessionsSupported()
+
+internal const val CANT_SEPARATE = "This phone's Android System WebView can't keep several accounts apart. Update it in the Play Store to read this one."
+
+/**
+ * [spec]'s own cookie store, or null when it shares the app's. A first account falls back to the shared one
+ * when this phone's WebView can't keep separate ones; a further account must never, so check [canOpen] first.
+ * Main thread only.
+ */
+internal fun webProfileOf(spec: UsagePageSpec): Profile? {
+    check(spec.canOpen()) { "No separate session for ${spec.webProfile}" }
+    return spec.webProfile?.takeIf { separateSessionsSupported() }?.let { ProfileStore.getInstance().getOrCreateProfile(it) }
+}
 
 private fun Profile.clear() {
     cookieManager.removeAllCookies(null)
@@ -57,7 +71,10 @@ fun clearAllWebData(context: Context) {
         flush()
     }
     WebStorage.getInstance().deleteAllData()
-    AiProvider.entries.mapNotNull { webProfileOf(UsagePageSpec.forProvider(it)) }.forEach { it.clear() }
+    // Every profile on disk, not just the listed accounts': an abandoned sign-in leaves one too.
+    if (separateSessionsSupported()) {
+        ProfileStore.getInstance().run { allProfileNames.mapNotNull(::getProfile) }.forEach { it.clear() }
+    }
     WebViewDatabase.getInstance(context).clearHttpAuthUsernamePassword()
     WebView(context).apply {
         clearCache(true)

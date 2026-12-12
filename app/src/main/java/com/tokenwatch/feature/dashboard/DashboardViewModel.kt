@@ -7,7 +7,7 @@ import com.tokenwatch.core.ui.components.alertLimits
 import com.tokenwatch.core.ui.components.lowestLeft
 import com.tokenwatch.core.ui.components.message
 import com.tokenwatch.core.util.clockTicker
-import com.tokenwatch.domain.model.AiProvider
+import com.tokenwatch.domain.model.AccountKey
 import com.tokenwatch.domain.model.ConnectionStatus
 import com.tokenwatch.domain.model.ProviderSnapshot
 import com.tokenwatch.domain.repository.SettingsRepository
@@ -40,12 +40,12 @@ sealed interface DashboardUiState {
         val lastUpdated: Instant?,
         val isStale: Boolean,
         val isRefreshing: Boolean,
-        /** Providers being re-read right now. */
-        val refreshing: Set<AiProvider>,
+        /** Accounts being re-read right now. */
+        val refreshing: Set<AccountKey>,
         val now: Instant,
         /** The user's alert lines, ticked on every band; null when alerts are off. */
         val limits: AlertLimits?,
-        /** Every window ranked by what runs out first, then providers with nothing to show. */
+        /** Every window ranked by what runs out first, then accounts with nothing to show. */
         val rows: List<BoardRow> = boardRows(providers, now),
         /** Windows that moved since the user last looked at the board. */
         val changed: Set<WindowKey> = emptySet(),
@@ -75,12 +75,12 @@ class DashboardViewModel @Inject constructor(
         build(snapshots, refreshing, hasRefreshed, now, limits, look.first, look.second)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DashboardUiState.Loading)
 
-    /** Pull to refresh: re-reads every provider that has a sign-in. */
+    /** Pull to refresh: re-reads every account that has a sign-in. */
     fun refreshAll() {
         (uiState.value as? DashboardUiState.Content)?.providers
             ?.map { it.connection }
             ?.filter { it.status != ConnectionStatus.DISCONNECTED }
-            ?.forEach { repository.requestRefresh(it.provider) }
+            ?.forEach { repository.requestRefresh(it.account) }
     }
 
     /** The user has looked at the board: changed rows stop holding from the next visit. */
@@ -90,7 +90,7 @@ class DashboardViewModel @Inject constructor(
 
     private fun build(
         snapshots: List<ProviderSnapshot>,
-        refreshing: Set<AiProvider>,
+        refreshing: Set<AccountKey>,
         hasRefreshed: Boolean,
         now: Instant,
         limits: AlertLimits?,
@@ -106,7 +106,7 @@ class DashboardViewModel @Inject constructor(
         val allFailedWithoutData = active.all { !it.hasData && it.lastFailure != null }
         if (allFailedWithoutData && !isRefreshing) {
             val first = active.first()
-            val message = first.lastFailure?.message(first.provider, now) ?: "Usage couldn't be loaded."
+            val message = first.lastFailure?.message(first.account, now) ?: "Usage couldn't be loaded."
             return DashboardUiState.Error(message, isRefreshing)
         }
 
@@ -115,7 +115,7 @@ class DashboardViewModel @Inject constructor(
             (lastUpdated != null && Duration.between(lastUpdated, now) > STALE_AFTER)
 
         return DashboardUiState.Content(
-            // Danger first: the provider with the least left leads; unread and disconnected ones follow.
+            // Danger first: the account with the least left leads; unread and disconnected ones follow.
             providers = snapshots.sortedWith(
                 compareBy<ProviderSnapshot> { it.connection.status == ConnectionStatus.DISCONNECTED }
                     .thenBy { it.lowestLeft ?: Double.MAX_VALUE },
