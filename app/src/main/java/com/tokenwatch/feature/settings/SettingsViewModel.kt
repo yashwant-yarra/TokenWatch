@@ -3,6 +3,7 @@ package com.tokenwatch.feature.settings
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tokenwatch.domain.model.AccountKey
 import com.tokenwatch.domain.model.AppSettings
 import com.tokenwatch.domain.model.ThemeMode
 import com.tokenwatch.domain.repository.SettingsRepository
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -36,6 +38,11 @@ class SettingsViewModel @Inject constructor(
 
     val settings: StateFlow<AppSettings?> = settingsRepository.settings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Every account a custom widget can show. */
+    val accounts: StateFlow<List<AccountKey>> = usageRepository.snapshots
+        .map { list -> list.map { it.account } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _events = MutableSharedFlow<SettingsEvent>(extraBufferCapacity = 4)
     val events: SharedFlow<SettingsEvent> = _events.asSharedFlow()

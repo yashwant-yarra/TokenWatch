@@ -6,6 +6,7 @@ import com.tokenwatch.data.local.ReadingEntity
 import com.tokenwatch.data.local.SnapshotDao
 import com.tokenwatch.data.local.SnapshotEntity
 import com.tokenwatch.data.repository.UsageRepositoryImpl
+import com.tokenwatch.domain.model.AccountKey
 import com.tokenwatch.domain.model.AiProvider
 import com.tokenwatch.domain.model.ConnectionStatus
 import com.tokenwatch.domain.model.UsageFailure
@@ -39,6 +40,7 @@ class WebSessionViewModelTest {
         override fun observeAll() = MutableStateFlow(rows.values.toList())
         override suspend fun get(provider: String) = rows[provider]
         override suspend fun upsert(entity: SnapshotEntity) { rows[entity.provider] = entity }
+        override suspend fun delete(provider: String) { rows.remove(provider) }
         override suspend fun clear() = rows.clear()
     }
     private val history = MutableStateFlow<List<ReadingEntity>>(emptyList())
@@ -58,11 +60,11 @@ class WebSessionViewModelTest {
         alertReads += old?.quotaWindows?.single()?.usedPercent to new.quotaWindows.single().usedPercent
     }
 
-    private fun stored(provider: AiProvider = AiProvider.CLAUDE) =
-        rows[provider.name]?.let { json.decodeFromString(ProviderSnapshot.serializer(), it.json) }
+    private fun stored(account: AccountKey = AccountKey(AiProvider.CLAUDE)) =
+        rows[account.id]?.let { json.decodeFromString(ProviderSnapshot.serializer(), it.json) }
 
     private fun viewModel() = WebSessionViewModel(
-        SavedStateHandle(mapOf(WebSessionViewModel.ARG_PROVIDER to AiProvider.CLAUDE.name)),
+        SavedStateHandle(mapOf(WebSessionViewModel.ARG_ACCOUNT to AccountKey(AiProvider.CLAUDE).id)),
         repository,
         clock,
     )
@@ -100,9 +102,9 @@ class WebSessionViewModelTest {
 
     @Test
     fun expiredRefreshKeepsUsageAndAsksToSignIn() = runTest {
-        repository.saveWebPayload(AiProvider.CLAUDE, VALID)
-        repository.requestRefresh(AiProvider.CLAUDE)
-        repository.finishRefresh(AiProvider.CLAUDE, UsageFailure.AuthExpired)
+        repository.saveWebPayload(AccountKey(AiProvider.CLAUDE), VALID, signIn = true)
+        repository.requestRefresh(AccountKey(AiProvider.CLAUDE))
+        repository.finishRefresh(AccountKey(AiProvider.CLAUDE), UsageFailure.AuthExpired)
 
         val snapshot = stored()!!
         assertEquals(ConnectionStatus.EXPIRED, snapshot.connection.status)
@@ -113,17 +115,17 @@ class WebSessionViewModelTest {
 
     @Test
     fun alertsSeeThePreviousAndTheNewReading() = runTest {
-        repository.saveWebPayload(AiProvider.CLAUDE, VALID)
-        repository.saveWebPayload(AiProvider.CLAUDE, VALID.replace("\"percent\":40", "\"percent\":85"))
+        repository.saveWebPayload(AccountKey(AiProvider.CLAUDE), VALID, signIn = true)
+        repository.saveWebPayload(AccountKey(AiProvider.CLAUDE), VALID.replace("\"percent\":40", "\"percent\":85"), signIn = true)
 
         assertEquals(listOf<Pair<Double?, Double?>>(null to 40.0, 40.0 to 85.0), alertReads)
     }
 
     @Test
     fun successfulRefreshClearsTheFailure() = runTest {
-        repository.saveWebPayload(AiProvider.CLAUDE, VALID)
-        repository.finishRefresh(AiProvider.CLAUDE, UsageFailure.AuthExpired)
-        repository.saveWebPayload(AiProvider.CLAUDE, VALID)
+        repository.saveWebPayload(AccountKey(AiProvider.CLAUDE), VALID, signIn = true)
+        repository.finishRefresh(AccountKey(AiProvider.CLAUDE), UsageFailure.AuthExpired)
+        repository.saveWebPayload(AccountKey(AiProvider.CLAUDE), VALID, signIn = true)
 
         assertEquals(ConnectionStatus.CONNECTED, stored()!!.connection.status)
         assertNull(stored()!!.lastFailure)
@@ -131,30 +133,79 @@ class WebSessionViewModelTest {
 
     @Test
     fun everyReadIsKeptForHistory() = runTest {
-        repository.saveWebPayload(AiProvider.CLAUDE, VALID)
-        repository.saveWebPayload(AiProvider.CLAUDE, VALID.replace("\"percent\":40", "\"percent\":55"))
+        repository.saveWebPayload(AccountKey(AiProvider.CLAUDE), VALID, signIn = true)
+        repository.saveWebPayload(AccountKey(AiProvider.CLAUDE), VALID.replace("\"percent\":40", "\"percent\":55"), signIn = true)
 
-        val kept = repository.history(AiProvider.CLAUDE, Instant.EPOCH).first()
+        val kept = repository.history(AccountKey(AiProvider.CLAUDE), Instant.EPOCH).first()
         assertEquals(listOf(40.0, 55.0), kept.map { it.usedPercent })
         assertEquals("weekly", kept.first().windowId)
     }
 
     @Test
     fun signingOutDeletesThatProvidersHistory() = runTest {
-        repository.saveWebPayload(AiProvider.CLAUDE, VALID)
-        repository.saveWebPayload(AiProvider.CODEX, VALID)
-        repository.disconnect(AiProvider.CLAUDE)
+        repository.saveWebPayload(AccountKey(AiProvider.CLAUDE), VALID, signIn = true)
+        repository.saveWebPayload(AccountKey(AiProvider.CODEX), VALID, signIn = true)
+        repository.disconnect(AccountKey(AiProvider.CLAUDE))
 
-        assertTrue(repository.history(AiProvider.CLAUDE, Instant.EPOCH).first().isEmpty())
-        assertEquals(1, repository.history(AiProvider.CODEX, Instant.EPOCH).first().size)
+        assertTrue(repository.history(AccountKey(AiProvider.CLAUDE), Instant.EPOCH).first().isEmpty())
+        assertEquals(1, repository.history(AccountKey(AiProvider.CODEX), Instant.EPOCH).first().size)
     }
 
     @Test
     fun readingsOlderThan35DaysAreDropped() = runTest {
         history.value = listOf(ReadingEntity(provider = "CLAUDE", windowId = "old", label = "Old", windowType = "WEEKLY", usedPercent = 10.0, resetsAtMillis = null, observedAtMillis = 0))
-        repository.saveWebPayload(AiProvider.CLAUDE, VALID)
+        repository.saveWebPayload(AccountKey(AiProvider.CLAUDE), VALID, signIn = true)
 
-        assertEquals(listOf("weekly"), repository.history(AiProvider.CLAUDE, Instant.EPOCH).first().map { it.windowId })
+        assertEquals(listOf("weekly"), repository.history(AccountKey(AiProvider.CLAUDE), Instant.EPOCH).first().map { it.windowId })
+    }
+
+    @Test
+    fun accountsOfOneProviderAreStoredApart() = runTest {
+        val first = AccountKey(AiProvider.CLAUDE)
+        val second = AccountKey(AiProvider.CLAUDE, 2)
+        repository.saveWebPayload(first, VALID, signIn = true)
+        repository.saveWebPayload(second, VALID.replace("\"percent\":40", "\"percent\":90"), signIn = true)
+
+        assertEquals(second, stored(second)!!.account)
+        assertEquals(40.0, stored(first)!!.quotaWindows.single().usedPercent!!, 0.0)
+        assertEquals(listOf(second to 90.0), repository.history(second, Instant.EPOCH).first().map { it.account to it.usedPercent })
+        // The second account's first read has nothing to compare with, not the first account's.
+        assertEquals(listOf<Pair<Double?, Double?>>(null to 40.0, null to 90.0), alertReads)
+
+        repository.disconnect(second)
+        assertNull(stored(second))
+        assertTrue(repository.history(second, Instant.EPOCH).first().isEmpty())
+        assertEquals(1, repository.history(first, Instant.EPOCH).first().size)
+        // A provider's first account stays listed, so it can be connected again.
+        repository.disconnect(first)
+        assertEquals(ConnectionStatus.DISCONNECTED, stored(first)!!.connection.status)
+    }
+
+    @Test
+    fun aReadStillRunningAtSignOutCannotBringTheAccountBack() = runTest {
+        listOf(AccountKey(AiProvider.CLAUDE), AccountKey(AiProvider.CLAUDE, 2)).forEach { account ->
+            repository.saveWebPayload(account, VALID, signIn = true)
+            repository.requestRefresh(account)
+            repository.disconnect(account)
+            assertTrue(repository.refreshing.value.isEmpty())
+
+            assertTrue(runCatching { repository.saveWebPayload(account, VALID) }.isFailure)
+            repository.finishRefresh(account, UsageFailure.AuthExpired)
+            assertTrue(stored(account)?.isActive != true)
+            assertTrue(repository.history(account, Instant.EPOCH).first().isEmpty())
+        }
+    }
+
+    @Test
+    fun usageSavedBeforeAccountsWereNumberedIsAccountOne() = runTest {
+        repository.saveWebPayload(AccountKey(AiProvider.CLAUDE), VALID, signIn = true)
+        val row = rows.getValue("CLAUDE")
+        val before = row.json.replace(Regex(",\"accountNumber\":1"), "")
+        assertTrue(before != row.json)
+        rows["CLAUDE"] = row.copy(json = before)
+
+        assertEquals(AccountKey(AiProvider.CLAUDE), stored()!!.account)
+        assertEquals(AccountKey(AiProvider.CLAUDE), stored()!!.quotaWindows.single().account)
     }
 
     private companion object {

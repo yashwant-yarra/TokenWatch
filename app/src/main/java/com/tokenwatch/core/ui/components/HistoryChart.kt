@@ -41,6 +41,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,8 +59,14 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** One line on a history chart: a name for the scrub readout, its sand color, and its history. */
-data class ChartLine(val name: String, val color: Color, val history: UsageHistory)
+/** One line on a history chart: a name for the scrub readout, its sand color, its history, and its dash length (null for solid). */
+data class ChartLine(val name: String, val color: Color, val history: UsageHistory, val dash: Dp? = null)
+
+/** Lines of one provider share its colour, so every further one is dashed, shorter each time. Null (solid) for the first, [rank] 0. */
+fun lineDash(rank: Int): Dp? = if (rank == 0) null else 10.dp / rank
+
+/** The dash drawn for [lineDash], on the chart and in its legend. */
+fun Density.dashEffect(dash: Dp?): PathEffect? = dash?.let { PathEffect.dashPathEffect(floatArrayOf(it.toPx(), 5.dp.toPx())) }
 
 /**
  * History as percent left over time, like the glasses: lines drain toward 0 and jump back to 100 at a
@@ -211,7 +219,7 @@ fun HistoryChart(
                                 }
                                 drawPath(area, Brush.verticalGradient(listOf(line.color.copy(alpha = 0.38f), line.color.copy(alpha = 0.04f)), startY = plot.top, endY = plot.bottom))
                             }
-                            drawPath(path, line.color, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                            drawPath(path, line.color, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = dashEffect(line.dash)))
                         }
                         // The latest reading of each run gets a dot, so even a short run is easy to see.
                         drawCircle(line.color, radius = 3.dp.toPx(), center = Offset(x(last.at), y(last.usedPercent)))
@@ -234,11 +242,13 @@ fun HistoryChart(
                 } else {
                     values.joinToString("  ") { (index, p) -> "${lines[index].name} ${Format.percent(100.0 - p.usedPercent)}" }
                 }
+                val pad = 6.dp.toPx()
                 val label = measurer.measure(
                     "$reading · ${readFormat.format(at.atZone(zone))}",
                     TextStyle(fontFamily = SignFace, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = ground),
+                    // Many lines don't fit one row, so the readout wraps instead of running off the chart.
+                    constraints = Constraints(maxWidth = (size.width - pad * 2).toInt().coerceAtLeast(0)),
                 )
-                val pad = 6.dp.toPx()
                 val boxW = label.size.width + pad * 2
                 val boxX = (px - boxW / 2f).coerceIn(0f, (size.width - boxW).coerceAtLeast(0f))
                 drawRoundRect(ink, topLeft = Offset(boxX, 0f), size = Size(boxW, label.size.height + 2f), cornerRadius = CornerRadius(3.dp.toPx()))

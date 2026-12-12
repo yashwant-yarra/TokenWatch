@@ -10,7 +10,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
-import com.tokenwatch.domain.model.AiProvider
+import com.tokenwatch.domain.model.AccountKey
 import com.tokenwatch.domain.model.ConnectionStatus
 import com.tokenwatch.domain.model.ProviderSnapshot
 import com.tokenwatch.domain.model.UsageFailure
@@ -23,7 +23,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 /**
- * Re-reads a provider just after each of its windows resets, so the reset notification is confirmed
+ * Re-reads an account just after each of its windows resets, so the reset notification is confirmed
  * by the page rather than guessed from the clock. One queued read per window; a newer reading
  * replaces it. Android may run it a few minutes late while the phone is idle.
  */
@@ -42,10 +42,10 @@ object ResetWatch {
                 .setInitialDelay(Duration.between(now, resetAt).plus(GRACE).toMillis(), TimeUnit.MILLISECONDS)
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .setBackoffCriteria(BackoffPolicy.LINEAR, 2, TimeUnit.MINUTES)
-                .setInputData(workDataOf(KEY_PROVIDER to snapshot.provider.name, KEY_WINDOW to window.windowId))
+                .setInputData(workDataOf(KEY_PROVIDER to snapshot.account.id, KEY_WINDOW to window.windowId))
                 .addTag(TAG)
                 .build()
-            work.enqueueUniqueWork("$TAG:${snapshot.provider.name}:${window.windowId}", ExistingWorkPolicy.REPLACE, request)
+            work.enqueueUniqueWork("$TAG:${snapshot.account.id}:${window.windowId}", ExistingWorkPolicy.REPLACE, request)
         }
     }
 
@@ -54,36 +54,36 @@ object ResetWatch {
         WorkManager.getInstance(context).cancelAllWorkByTag(TAG)
     }
 
+    // Holds the account's id; named for when each provider had only one, and kept so queued reads survive an update.
     internal const val KEY_PROVIDER = "provider"
     internal const val KEY_WINDOW = "window"
 }
 
 /**
- * Reads one provider after a reset. Saving the reading is what notifies: the alert sink compares it
+ * Reads one account after a reset. Saving the reading is what notifies: the alert sink compares it
  * with the reading before. If the page hasn't rolled over yet, it tries again a few times.
  */
 class ResetReadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        val provider = inputData.getString(ResetWatch.KEY_PROVIDER)?.let { name -> AiProvider.entries.firstOrNull { it.name == name } }
-            ?: return Result.failure()
+        val account = AccountKey.parse(inputData.getString(ResetWatch.KEY_PROVIDER)) ?: return Result.failure()
         val windowId = inputData.getString(ResetWatch.KEY_WINDOW) ?: return Result.failure()
         val deps = EntryPointAccessors.fromApplication(applicationContext, UsageRefreshWorkerEntryPoint::class.java)
         val repository = deps.usageRepository()
-        val before = repository.snapshots.first().firstOrNull { it.provider == provider }
+        val before = repository.snapshots.first().firstOrNull { it.account == account }
         if (before?.connection?.status != ConnectionStatus.CONNECTED) return Result.success()
 
         val failure = withContext(Dispatchers.Main) {
-            readInvisibleWebView(applicationContext, provider) { payload ->
-                runCatching { repository.saveWebPayload(provider, payload) }.isSuccess
+            readInvisibleWebView(applicationContext, account) { payload ->
+                runCatching { repository.saveWebPayload(account, payload) }.isSuccess
             }
         }
         if (failure == UsageFailure.AuthExpired) {
-            repository.finishRefresh(provider, failure)
+            repository.finishRefresh(account, failure)
             return Result.success()
         }
         // Still showing the old window (its reset time is behind us): the page hasn't caught up yet.
-        val window = repository.snapshots.first().firstOrNull { it.provider == provider }
+        val window = repository.snapshots.first().firstOrNull { it.account == account }
             ?.quotaWindows?.firstOrNull { it.windowId == windowId }
         val notRolledOver = window?.resetsAt?.isAfter(Instant.now()) == false
         return if ((failure != null || notRolledOver) && runAttemptCount < MAX_RETRIES) Result.retry() else Result.success()

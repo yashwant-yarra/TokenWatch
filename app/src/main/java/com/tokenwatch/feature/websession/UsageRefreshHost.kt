@@ -20,7 +20,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.tokenwatch.data.web.UsagePageSpec
-import com.tokenwatch.domain.model.AiProvider
+import com.tokenwatch.domain.model.AccountKey
 import com.tokenwatch.domain.model.UsageFailure
 import com.tokenwatch.domain.repository.UsageRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -34,29 +34,33 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 class UsageRefreshViewModel @Inject constructor(private val repository: UsageRepository) : ViewModel() {
     val refreshing = repository.refreshing
 
-    suspend fun trySave(provider: AiProvider, rawJson: String): Boolean =
-        runCatching { repository.saveWebPayload(provider, rawJson) }.isSuccess
+    suspend fun trySave(account: AccountKey, rawJson: String): Boolean =
+        runCatching { repository.saveWebPayload(account, rawJson) }.isSuccess
 
-    fun finish(provider: AiProvider, failure: UsageFailure?) {
-        viewModelScope.launch { repository.finishRefresh(provider, failure) }
+    fun finish(account: AccountKey, failure: UsageFailure?) {
+        viewModelScope.launch { repository.finishRefresh(account, failure) }
     }
 }
 
 /**
- * Re-reads usage pages for providers the user asked to refresh, using the signed-in web session
+ * Re-reads usage pages for accounts the user asked to refresh, using the signed-in web session
  * in an invisible web view. Runs only while the app is on screen and only on request.
  */
 @Composable
 fun UsageRefreshHost(viewModel: UsageRefreshViewModel = hiltViewModel()) {
     val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
-    refreshing.forEach { provider -> key(provider) { HiddenUsageReader(provider, viewModel) } }
+    refreshing.forEach { account -> key(account) { HiddenUsageReader(account, viewModel) } }
 }
 
 @Composable
-private fun HiddenUsageReader(provider: AiProvider, viewModel: UsageRefreshViewModel) {
+private fun HiddenUsageReader(account: AccountKey, viewModel: UsageRefreshViewModel) {
     val context = LocalContext.current
-    val spec = remember(provider) { UsagePageSpec.forProvider(provider) }
-    val webView = remember(provider) {
+    val spec = remember(account) { UsagePageSpec.forAccount(account) }
+    if (!spec.canOpen()) {
+        LaunchedEffect(account) { viewModel.finish(account, UsageFailure.Unsupported(CANT_SEPARATE)) }
+        return
+    }
+    val webView = remember(account) {
         WebView(context).apply {
             configureForUsagePage(spec)
             loadUrl(spec.url)
@@ -70,7 +74,7 @@ private fun HiddenUsageReader(provider: AiProvider, viewModel: UsageRefreshViewM
         }
     }
     LaunchedEffect(webView) {
-        viewModel.finish(provider, webView.readUsage(spec) { viewModel.trySave(provider, it) })
+        viewModel.finish(account, webView.readUsage(spec) { viewModel.trySave(account, it) })
     }
     // Same size as the screen, so the page picks the same layout it shows on the sign-in screen.
     val screen = LocalConfiguration.current

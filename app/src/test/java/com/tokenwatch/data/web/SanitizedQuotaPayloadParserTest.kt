@@ -1,5 +1,6 @@
 package com.tokenwatch.data.web
 
+import com.tokenwatch.domain.model.AccountKey
 import com.tokenwatch.domain.model.AiProvider
 import com.tokenwatch.domain.model.QuotaWindowType
 import com.tokenwatch.domain.model.UsageSource
@@ -18,7 +19,7 @@ class SanitizedQuotaPayloadParserTest {
         val payload = parseSanitizedQuotaPayload(
             json = json,
             rawJson = """{"schemaVersion":1,"planName":"Pro","windows":[{"windowId":"weekly","label":"Weekly","windowType":"WEEKLY","percent":25.5,"percentMeaning":"REMAINING","resetsAt":"2026-09-20T00:00:00Z"}]}""",
-            provider = AiProvider.CLAUDE,
+            account = AccountKey(AiProvider.CLAUDE),
             observedAt = observedAt,
         )
 
@@ -41,7 +42,7 @@ class SanitizedQuotaPayloadParserTest {
         val payload = parseSanitizedQuotaPayload(
             json,
             """{"schemaVersion":1,"windows":[{"windowId":"five-hour","label":"5 hour","windowType":"ROLLING_HOURS","percent":12,"percentMeaning":"USED"}]}""",
-            AiProvider.CODEX,
+            AccountKey(AiProvider.CODEX),
             observedAt,
         )
 
@@ -55,7 +56,7 @@ class SanitizedQuotaPayloadParserTest {
         fun account(value: String?) = parseSanitizedQuotaPayload(
             json,
             """{"schemaVersion":1,${value?.let { "\"accountLabel\":\"$it\"," } ?: ""}"windows":[{"windowId":"a","label":"A","windowType":"DAILY","percent":1,"percentMeaning":"USED"}]}""",
-            AiProvider.CODEX,
+            AccountKey(AiProvider.CODEX),
             observedAt,
         ).accountLabel
 
@@ -83,7 +84,7 @@ class SanitizedQuotaPayloadParserTest {
 
         invalidPayloads.forEach { rawJson ->
             assertThrows(rawJson, IllegalArgumentException::class.java) {
-                parseSanitizedQuotaPayload(json, rawJson, AiProvider.GEMINI, observedAt)
+                parseSanitizedQuotaPayload(json, rawJson, AccountKey(AiProvider.GEMINI), observedAt)
             }
         }
     }

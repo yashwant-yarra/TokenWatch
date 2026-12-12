@@ -15,6 +15,30 @@ enum class AiProvider(val displayName: String) {
     GEMINI("Gemini"),
     COPILOT("Copilot"),
     GROK("Grok"),
+    ANTIGRAVITY("Antigravity"),
+}
+
+/**
+ * One account of a provider. Accounts are numbered from 1, and the first is stored under the bare
+ * provider name, so data saved before there could be several is simply account 1.
+ */
+data class AccountKey(val provider: AiProvider, val number: Int = 1) : Comparable<AccountKey>, java.io.Serializable {
+    /** The stored form: "CLAUDE", "CLAUDE-2". */
+    val id: String get() = if (number == 1) provider.name else "${provider.name}-$number"
+
+    /** "Claude", "Claude 2". */
+    val displayName: String get() = if (number == 1) provider.displayName else "${provider.displayName} $number"
+
+    override fun compareTo(other: AccountKey): Int = compareValuesBy(this, other, { it.provider }, { it.number })
+
+    companion object {
+        /** Reads [id]'s form; null for a provider this build doesn't know or anything else unreadable. */
+        fun parse(id: String?): AccountKey? {
+            val provider = AiProvider.entries.firstOrNull { it.name == id?.substringBefore('-') } ?: return null
+            if (id == provider.name) return AccountKey(provider)
+            return id?.substringAfter('-')?.toIntOrNull()?.takeIf { it > 1 }?.let { AccountKey(provider, it) }
+        }
+    }
 }
 
 /** How real the data behind an integration is. Shown to the user on every provider. */
@@ -55,7 +79,10 @@ data class ProviderConnection(
     /** Plain-language explanation of what the integration can and can't do. */
     val integrationNote: String? = null,
     val lastSyncedAt: Instant? = null,
-)
+    val accountNumber: Int = 1,
+) {
+    val account: AccountKey get() = AccountKey(provider, accountNumber)
+}
 
 /**
  * Token counters for one period (and optionally one model). Every field is nullable:
@@ -106,7 +133,10 @@ data class QuotaWindow(
     val resetsAt: Instant? = null,
     val observedAt: Instant,
     val source: UsageSource,
-)
+    val accountNumber: Int = 1,
+) {
+    val account: AccountKey get() = AccountKey(provider, accountNumber)
+}
 
 @Serializable
 enum class CostKind {
@@ -159,7 +189,7 @@ sealed interface UsageFailure {
     data class Unknown(val message: String? = null) : UsageFailure
 }
 
-/** Everything cached about one provider. Room stores one of these per provider. */
+/** Everything cached about one account. Room stores one of these per account. */
 @Serializable
 data class ProviderSnapshot(
     val connection: ProviderConnection,
@@ -170,6 +200,7 @@ data class ProviderSnapshot(
     val lastFailure: UsageFailure? = null,
 ) {
     val provider: AiProvider get() = connection.provider
+    val account: AccountKey get() = connection.account
     val hasData: Boolean get() = quotaWindows.isNotEmpty() || tokenUsage.isNotEmpty() || costs.isNotEmpty()
     val isActive: Boolean get() = connection.status != ConnectionStatus.DISCONNECTED
 }

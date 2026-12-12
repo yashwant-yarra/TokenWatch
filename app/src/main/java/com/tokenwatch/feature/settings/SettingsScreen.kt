@@ -58,6 +58,7 @@ import com.tokenwatch.core.ui.components.ScaleSlider
 import com.tokenwatch.core.ui.components.Section
 import com.tokenwatch.core.ui.components.TopLevelBar
 import com.tokenwatch.core.ui.components.rememberHaptics
+import com.tokenwatch.domain.model.AccountKey
 import com.tokenwatch.domain.model.AiProvider
 import com.tokenwatch.domain.model.AppSettings
 import com.tokenwatch.feature.widget.CustomWidgetConfig
@@ -151,7 +152,7 @@ private fun SettingsBody(settings: AppSettings, vm: SettingsViewModel, modifier:
                     ) { on -> vm.setRefreshInterval(if (on) DEFAULT_REFRESH_MINUTES else 0) }
                     if (enabled) RefreshIntervalScale(settings.refreshIntervalMinutes, vm::setRefreshInterval)
                     InfoNote(
-                        "Re-reads each connected provider's usage page using the sign-in saved in the app, " +
+                        "Re-reads each connected account's usage page using the sign-in saved in the app, " +
                             "even when the app is closed. Android may run it later than set to save battery, " +
                             "especially at short intervals.",
                     )
@@ -189,7 +190,7 @@ private fun SettingsBody(settings: AppSettings, vm: SettingsViewModel, modifier:
                 Section(title = "Limit resets") {
                     ToggleRow(
                         "Notify when a limit resets",
-                        "Re-reads the provider at each reset time and tells you once the page shows usage is back",
+                        "Re-reads the account at each reset time and tells you once the page shows usage is back",
                         settings.resetAlertsEnabled,
                         enableResetAlerts,
                     )
@@ -214,7 +215,10 @@ private fun SettingsBody(settings: AppSettings, vm: SettingsViewModel, modifier:
 
         item {
             Arrive(5) {
-                Section(title = "Custom widget") { CustomWidgetBuilder() }
+                Section(title = "Custom widget") {
+                    val accounts by vm.accounts.collectAsStateWithLifecycle()
+                    CustomWidgetBuilder(accounts)
+                }
             }
         }
 
@@ -278,31 +282,33 @@ private fun BatteryOptimizationHint() {
     )
 }
 
-/** Picks a style and providers, then asks the launcher to place a widget with them. */
+/** Picks a style and accounts, then asks the launcher to place a widget with them. */
 @Composable
-private fun CustomWidgetBuilder() {
+private fun CustomWidgetBuilder(accounts: List<AccountKey>) {
     val context = LocalContext.current
     if (!remember { CustomWidgets.canPin(context) }) {
         InfoNote("This home screen can't place widgets from an app. Add TokenWatch's Custom widget from its widget list instead.")
         return
     }
     var kind by rememberSaveable { mutableStateOf(WidgetKind.COMBINED) }
-    var providers by rememberSaveable { mutableStateOf(AiProvider.entries.toList()) }
-    val config = CustomWidgetConfig(kind, providers)
+    var picked by rememberSaveable { mutableStateOf(AiProvider.entries.take(CustomWidgetConfig.MAX_SHOWN).map { AccountKey(it) }) }
+    val config = CustomWidgetConfig(kind, accounts.filter { it in picked })
+    val full = config.shown.size >= CustomWidgetConfig.MAX_SHOWN
     LabeledGroup("Style") {
         ScaleSelector(WidgetKind.entries, kind, { styleLabel(it) }, { kind = it })
     }
-    AiProvider.entries.forEach { provider ->
-        val included = provider in providers
+    accounts.forEach { account ->
+        val included = account in picked
         ToggleRow(
-            provider.displayName,
+            account.displayName,
             when {
-                !included -> "Not shown"
-                provider !in kind.providers -> "No session window, so not shown in this style"
-                else -> "Shown"
+                included && account.provider !in kind.providers -> "No session window, so not shown in this style"
+                account in config.shown -> "Shown"
+                full -> "Not shown. A widget fits ${CustomWidgetConfig.MAX_SHOWN} accounts, so turn one off first."
+                else -> "Not shown"
             },
             included,
-        ) { on -> providers = AiProvider.entries.filter { if (it == provider) on else it in providers } }
+        ) { on -> if (!on || !full) picked = accounts.filter { if (it == account) on else it in picked } }
     }
     PlateButton(
         "Add widget",

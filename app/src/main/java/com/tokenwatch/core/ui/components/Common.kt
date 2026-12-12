@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.tokenwatch.R
+import com.tokenwatch.domain.model.AccountKey
 import com.tokenwatch.domain.model.AiProvider
 import com.tokenwatch.domain.model.ConnectionStatus
 import com.tokenwatch.domain.model.UsageFailure
@@ -73,12 +74,13 @@ fun ProviderMark(provider: AiProvider, size: Dp = 22.dp, tint: Color = MaterialT
     when (provider) {
         AiProvider.CLAUDE -> Image(painterResource(R.drawable.ic_provider_claude), null, Modifier.size(size))
         AiProvider.GEMINI -> Image(painterResource(R.drawable.ic_provider_gemini), null, Modifier.size(size))
-        // The OpenAI, Copilot and Grok marks are monochrome, so they follow the theme's text color.
-        AiProvider.CODEX, AiProvider.COPILOT, AiProvider.GROK -> Image(
+        // The OpenAI, Copilot, Grok and Antigravity marks are monochrome, so they follow the theme's text color.
+        AiProvider.CODEX, AiProvider.COPILOT, AiProvider.GROK, AiProvider.ANTIGRAVITY -> Image(
             painterResource(
                 when (provider) {
                     AiProvider.CODEX -> R.drawable.ic_provider_codex
                     AiProvider.COPILOT -> R.drawable.ic_provider_copilot
+                    AiProvider.ANTIGRAVITY -> R.drawable.ic_provider_antigravity
                     else -> R.drawable.ic_provider_grok
                 },
             ),
@@ -157,7 +159,7 @@ fun InfoNote(text: String, modifier: Modifier = Modifier) {
  */
 @Composable
 fun ErrataSlip(
-    provider: AiProvider,
+    account: AccountKey,
     failure: UsageFailure,
     now: Instant,
     modifier: Modifier = Modifier,
@@ -173,7 +175,7 @@ fun ErrataSlip(
     ) {
         GlyphIcon(Glyph.ALERT, tint = MaterialTheme.colorScheme.onErrorContainer, size = 18.dp)
         Text(
-            failure.message(provider, now),
+            failure.message(account, now),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onErrorContainer,
             modifier = Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 10.dp),

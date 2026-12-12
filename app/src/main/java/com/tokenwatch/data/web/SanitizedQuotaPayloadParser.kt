@@ -1,6 +1,6 @@
 package com.tokenwatch.data.web
 
-import com.tokenwatch.domain.model.AiProvider
+import com.tokenwatch.domain.model.AccountKey
 import com.tokenwatch.domain.model.QuotaWindow
 import com.tokenwatch.domain.model.QuotaWindowType
 import com.tokenwatch.domain.model.UsageSource
@@ -20,7 +20,7 @@ internal data class SanitizedQuotaPayload(
 internal fun parseSanitizedQuotaPayload(
     json: Json,
     rawJson: String,
-    provider: AiProvider,
+    account: AccountKey,
     observedAt: Instant,
 ): SanitizedQuotaPayload {
     require(rawJson.length <= 8_192) { "payload is too large" }
@@ -47,7 +47,7 @@ internal fun parseSanitizedQuotaPayload(
                 "percent must be finite and between 0 and 100"
             }
             QuotaWindow(
-                provider = provider,
+                provider = account.provider,
                 windowId = window.windowId,
                 label = window.label,
                 windowType = window.windowType,
@@ -58,6 +58,7 @@ internal fun parseSanitizedQuotaPayload(
                 resetsAt = window.resetsAt?.let(::parseInstant),
                 observedAt = observedAt,
                 source = UsageSource.WEB_PAGE,
+                accountNumber = account.number,
             )
         },
     )

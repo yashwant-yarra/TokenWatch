@@ -1,5 +1,6 @@
 package com.tokenwatch.data.web
 
+import com.tokenwatch.domain.model.AccountKey
 import com.tokenwatch.domain.model.AiProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -76,9 +77,30 @@ class UsagePageSpecTest {
     }
 
     @Test
-    fun `only Gemini keeps its own cookie store`() {
+    fun `Antigravity sign-in returns to its Models settings`() {
+        val spec = UsagePageSpec.forProvider(AiProvider.ANTIGRAVITY)
+        assertTrue(spec.allows(spec.url))
+        assertTrue(spec.allows(spec.signInUrl))
+        assertEquals(spec.url, java.net.URLDecoder.decode(spec.signInUrl.substringAfter("continue="), "UTF-8"))
+        assertFalse(spec.allows("https://antigravity.google.com.example.com/"))
+    }
+
+    @Test
+    fun `only Gemini and Antigravity keep their own cookie stores`() {
         assertEquals("gemini", UsagePageSpec.forProvider(AiProvider.GEMINI).webProfile)
+        assertEquals("antigravity", UsagePageSpec.forProvider(AiProvider.ANTIGRAVITY).webProfile)
         assertEquals(null, UsagePageSpec.forProvider(AiProvider.CLAUDE).webProfile)
         assertEquals(null, UsagePageSpec.forProvider(AiProvider.CODEX).webProfile)
+    }
+
+    @Test
+    fun `every further account keeps its own cookie store`() {
+        fun profile(provider: AiProvider, number: Int) = UsagePageSpec.forAccount(AccountKey(provider, number)).webProfile
+        // First accounts stay where their sign-ins already are.
+        AiProvider.entries.forEach { assertEquals(UsagePageSpec.forProvider(it), UsagePageSpec.forAccount(AccountKey(it))) }
+        assertEquals("claude-2", profile(AiProvider.CLAUDE, 2))
+        assertEquals("gemini-2", profile(AiProvider.GEMINI, 2))
+        val further = AiProvider.entries.flatMap { p -> (2..4).map { profile(p, it) } }
+        assertEquals(further.size, further.filterNotNull().toSet().size)
     }
 }

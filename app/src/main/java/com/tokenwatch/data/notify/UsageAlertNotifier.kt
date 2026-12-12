@@ -59,8 +59,8 @@ class UsageAlertNotifier @Inject constructor(
                 .build(),
         )
         resets.forEach { window ->
-            val message = resetMessage(new.provider.displayName, window, clock.instant())
-            post(manager, RESET_CHANNEL_ID, "reset:${new.provider.name}:${window.windowId}", message, window.observedAt)
+            val message = resetMessage(new.account.displayName, window, clock.instant(), new.kindOf(window))
+            post(manager, RESET_CHANNEL_ID, "reset:${new.account.id}:${window.windowId}", message, window.observedAt)
         }
     }
 
@@ -75,8 +75,8 @@ class UsageAlertNotifier @Inject constructor(
                 .build(),
         )
         alerts.forEach { alert ->
-            val message = alertMessage(new.provider.displayName, alert, clock.instant()) ?: return@forEach
-            post(manager, CHANNEL_ID, "${new.provider.name}:${alert.window.windowId}", message, alert.window.observedAt)
+            val message = alertMessage(new.account.displayName, alert, clock.instant(), new.kindOf(alert.window)) ?: return@forEach
+            post(manager, CHANNEL_ID, "${new.account.id}:${alert.window.windowId}", message, alert.window.observedAt)
         }
     }
 
@@ -122,9 +122,13 @@ class UsageAlertNotifier @Inject constructor(
  * Notification wording, e.g. "Claude session at 81%" / "Passed your 75% alert · resets in 2h 40m".
  * At 100% the title says the limit is reached. Null if the window has no percent.
  */
-internal fun alertMessage(providerName: String, alert: UsageAlert, now: Instant): UsageAlertNotifier.AlertMessage? {
+internal fun alertMessage(
+    providerName: String,
+    alert: UsageAlert,
+    now: Instant,
+    kind: String = windowKind(alert.window),
+): UsageAlertNotifier.AlertMessage? {
     val used = alert.window.usedPercent ?: return null
-    val kind = windowKind(alert.window)
     val title = when {
         used >= 100 -> "$providerName $kind limit reached"
         kind == SESSION -> "$providerName session at ${Format.percent(used)}"
@@ -141,8 +145,12 @@ internal fun alertMessage(providerName: String, alert: UsageAlert, now: Instant)
  * Reset wording, e.g. "Codex session reset" / "100% left · next reset in 5h 0m". Without a percent it
  * says only that usage is available again, never a made-up number.
  */
-internal fun resetMessage(providerName: String, window: QuotaWindow, now: Instant): UsageAlertNotifier.AlertMessage {
-    val kind = windowKind(window)
+internal fun resetMessage(
+    providerName: String,
+    window: QuotaWindow,
+    now: Instant,
+    kind: String = windowKind(window),
+): UsageAlertNotifier.AlertMessage {
     val title = if (kind == SESSION) "$providerName session reset" else "$providerName $kind limit reset"
     val left = window.usedPercent?.let { "${Format.percent((100.0 - it).coerceIn(0.0, 100.0))} left" }
     val next = window.resetsAt?.takeIf { it.isAfter(now) }?.let { Format.resetLabel(it, now).replaceFirst("Resets", "next reset") }
@@ -151,6 +159,10 @@ internal fun resetMessage(providerName: String, window: QuotaWindow, now: Instan
 }
 
 private const val SESSION = "session"
+
+/** What to call [window]: its own label ("Gemini weekly") when the account has other windows of the same kind. */
+internal fun ProviderSnapshot.kindOf(window: QuotaWindow): String =
+    if (quotaWindows.any { it.windowType == window.windowType && it.label != window.label }) window.label else windowKind(window)
 
 private fun windowKind(window: QuotaWindow) = when (window.windowType) {
     QuotaWindowType.WEEKLY -> "weekly"

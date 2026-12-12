@@ -16,6 +16,9 @@ interface SnapshotDao {
     @Upsert
     suspend fun upsert(entity: SnapshotEntity)
 
+    @Query("DELETE FROM provider_snapshots WHERE provider = :provider")
+    suspend fun delete(provider: String)
+
     @Query("DELETE FROM provider_snapshots")
     suspend fun clear()
 }

@@ -4,7 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tokenwatch.data.web.UsagePageSpec
-import com.tokenwatch.domain.model.AiProvider
+import com.tokenwatch.domain.model.AccountKey
 import com.tokenwatch.domain.repository.UsageRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
@@ -28,8 +28,8 @@ class WebSessionViewModel @Inject constructor(
     private val repository: UsageRepository,
     private val clock: Clock,
 ) : ViewModel() {
-    val provider = AiProvider.valueOf(checkNotNull(savedStateHandle.get<String>(ARG_PROVIDER)))
-    val spec = UsagePageSpec.forProvider(provider)
+    val account = checkNotNull(AccountKey.parse(savedStateHandle[ARG_ACCOUNT]))
+    val spec = UsagePageSpec.forAccount(account)
 
     private val _uiState = MutableStateFlow(WebSessionUiState())
     val uiState: StateFlow<WebSessionUiState> = _uiState.asStateFlow()
@@ -40,7 +40,7 @@ class WebSessionViewModel @Inject constructor(
         _uiState.update { it.copy(saving = true, message = if (manual) "Reading usage" else it.message) }
         viewModelScope.launch {
             runCatching {
-                repository.saveWebPayload(provider, rawJson)
+                repository.saveWebPayload(account, rawJson, signIn = true)
                 clock.instant()
             }.onSuccess { savedAt ->
                 _uiState.value = WebSessionUiState(message = "Usage saved", savedAt = savedAt)
@@ -53,7 +53,7 @@ class WebSessionViewModel @Inject constructor(
     }
 
     companion object {
-        const val ARG_PROVIDER = "provider"
+        const val ARG_ACCOUNT = "account"
         private const val NOT_FOUND = "No usage values found yet. Open the usage page, wait for it to load, then try again."
     }
 }

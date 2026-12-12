@@ -1,6 +1,6 @@
 package com.tokenwatch.domain.usecase
 
-import com.tokenwatch.domain.model.AiProvider
+import com.tokenwatch.domain.model.AccountKey
 import com.tokenwatch.domain.model.QuotaWindow
 import com.tokenwatch.domain.model.QuotaWindowType
 import java.time.Duration
@@ -115,16 +115,16 @@ enum class WindowGroup(val label: String) {
     }
 }
 
-/** One line on the combined graph: one provider's window. */
-data class ProviderHistory(val provider: AiProvider, val label: String, val history: UsageHistory)
+/** One line on the combined graph: one account's window. */
+data class ProviderHistory(val account: AccountKey, val label: String, val history: UsageHistory)
 
-/** The combined graph's lines for [group]: one per provider window, in provider order. */
+/** The combined graph's lines for [group]: one per account window, in account order, then by label. */
 fun combinedHistory(readings: List<QuotaWindow>, group: WindowGroup): List<ProviderHistory> =
     readings
         .filter { group.includes(it.windowType) }
-        .groupBy { it.provider to it.windowId }
+        .groupBy { it.account to it.windowId }
         .map { (key, windows) -> ProviderHistory(key.first, windows.last().label, usageHistory(windows)) }
-        .sortedBy { it.provider.ordinal }
+        .sortedWith(compareBy({ it.account }, { it.label }))
 
 /**
  * Each line's reading nearest to [at], for scrubbing the combined graph. A line with nothing within

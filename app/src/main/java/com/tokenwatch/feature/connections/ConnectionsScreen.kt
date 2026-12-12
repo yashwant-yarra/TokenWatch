@@ -47,7 +47,7 @@ import com.tokenwatch.core.ui.components.LoadingState
 import com.tokenwatch.core.ui.components.ProviderMark
 import com.tokenwatch.core.ui.components.connectionLabel
 import com.tokenwatch.core.util.Format
-import com.tokenwatch.domain.model.AiProvider
+import com.tokenwatch.domain.model.AccountKey
 import com.tokenwatch.domain.model.ConnectionStatus
 import com.tokenwatch.domain.model.IntegrationStatus
 import com.tokenwatch.domain.model.ProviderSnapshot
@@ -55,8 +55,8 @@ import java.time.Instant
 
 @Composable
 fun ConnectionsScreen(
-    onManage: (AiProvider) -> Unit,
-    onWebSession: (AiProvider) -> Unit,
+    onManage: (AccountKey) -> Unit,
+    onWebSession: (AccountKey) -> Unit,
     viewModel: ConnectionsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -67,12 +67,12 @@ fun ConnectionsScreen(
 @Composable
 fun ConnectionsContent(
     state: ConnectionsUiState,
-    onManage: (AiProvider) -> Unit,
-    onConnect: (AiProvider) -> Unit,
-    onDisconnect: (AiProvider) -> Unit,
+    onManage: (AccountKey) -> Unit,
+    onConnect: (AccountKey) -> Unit,
+    onDisconnect: (AccountKey) -> Unit,
 ) {
-    var connecting by rememberSaveable { mutableStateOf<AiProvider?>(null) }
-    var disconnecting by rememberSaveable { mutableStateOf<AiProvider?>(null) }
+    var connecting by rememberSaveable { mutableStateOf<AccountKey?>(null) }
+    var disconnecting by rememberSaveable { mutableStateOf<AccountKey?>(null) }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -85,15 +85,30 @@ fun ConnectionsContent(
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp + LocalBottomBarPadding.current),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
-                itemsIndexed(state.connections, key = { _, it -> it.provider.name }) { index, snapshot ->
+                itemsIndexed(state.connections, key = { _, it -> it.account.id }) { index, snapshot ->
+                    // Offered once per provider, under the last of its accounts.
+                    val last = state.connections.getOrNull(index + 1)?.provider != snapshot.provider
+                    val next = if (state.canAdd && last) nextAccount(state.connections, snapshot.provider) else null
                     Arrive(index) {
-                        ConnectionCard(
-                            snapshot = snapshot,
-                            now = state.now,
-                            onConnect = { connecting = snapshot.provider },
-                            onDisconnect = { disconnecting = snapshot.provider },
-                            onManage = { onManage(snapshot.provider) },
-                        )
+                        Column {
+                            ConnectionCard(
+                                snapshot = snapshot,
+                                now = state.now,
+                                onConnect = { connecting = snapshot.account },
+                                onDisconnect = { disconnecting = snapshot.account },
+                                onManage = { onManage(snapshot.account) },
+                            )
+                            next?.let {
+                                PlateButton(
+                                    "Add another ${it.provider.displayName} account",
+                                    { connecting = it },
+                                    // Lines its text up with the account names above.
+                                    Modifier.padding(start = 28.dp, bottom = 12.dp),
+                                    style = PlateStyle.QUIET,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
                     }
                 }
                 item {
@@ -110,27 +125,28 @@ fun ConnectionsContent(
         }
     }
 
-    connecting?.let { provider ->
+    connecting?.let { account ->
+        val which = if (account.number == 1) "" else " with the account to show as ${account.displayName}"
         BenchDialog(
-            title = "Connect ${provider.displayName}",
-            text = "Sign in to ${provider.displayName} inside this app. Your password and session stay in the private web view.",
+            title = "Connect ${account.displayName}",
+            text = "Sign in to ${account.provider.displayName} inside this app$which. Your password and session stay in the private web view.",
             confirmLabel = "Connect",
             onConfirm = {
                 connecting = null
-                onConnect(provider)
+                onConnect(account)
             },
             onDismiss = { connecting = null },
         )
     }
 
-    disconnecting?.let { provider ->
+    disconnecting?.let { account ->
         BenchDialog(
-            title = "Sign out of ${provider.displayName}?",
-            text = "You're signed out of ${provider.displayName} in this app and its cached usage is removed from this device.",
+            title = "Sign out of ${account.displayName}?",
+            text = "You're signed out of ${account.displayName} in this app and its cached usage is removed from this device.",
             confirmLabel = "Sign out",
             onConfirm = {
                 disconnecting = null
-                onDisconnect(provider)
+                onDisconnect(account)
             },
             onDismiss = { disconnecting = null },
         )
@@ -146,7 +162,7 @@ private fun ConnectionCard(
     onManage: () -> Unit,
 ) {
     val connection = snapshot.connection
-    val name = connection.provider.displayName
+    val name = connection.account.displayName
     val disconnected = connection.status == ConnectionStatus.DISCONNECTED
     val lapsed = connection.status == ConnectionStatus.EXPIRED ||
         connection.status == ConnectionStatus.REVOKED ||
@@ -197,7 +213,7 @@ private fun ConnectionCard(
             }
             GlyphIcon(Glyph.CHEVRON, tint = muted, size = 20.dp, modifier = Modifier.padding(top = 9.dp))
         }
-        snapshot.lastFailure?.let { ErrataSlip(connection.provider, it, now, Modifier.padding(bottom = 12.dp)) }
+        snapshot.lastFailure?.let { ErrataSlip(connection.account, it, now, Modifier.padding(bottom = 12.dp)) }
         when {
             disconnected -> PlateButton("Connect", onConnect, Modifier.fillMaxWidth().padding(bottom = 20.dp), enabled = supported)
             lapsed -> Row(Modifier.padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {

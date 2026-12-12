@@ -1,8 +1,7 @@
 package com.tokenwatch.feature.history
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -19,6 +17,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,6 +32,8 @@ import com.tokenwatch.core.ui.components.ProviderMark
 import com.tokenwatch.core.ui.components.Rule
 import com.tokenwatch.core.ui.components.ScaleSelector
 import com.tokenwatch.core.ui.components.TopLevelBar
+import com.tokenwatch.core.ui.components.dashEffect
+import com.tokenwatch.core.ui.components.lineDash
 import com.tokenwatch.core.ui.theme.ProviderColors
 import com.tokenwatch.core.util.Format
 import com.tokenwatch.domain.usecase.HistoryRange
@@ -56,7 +58,7 @@ fun HistoryScreen(viewModel: HistoryViewModel = hiltViewModel()) {
     }
 }
 
-/** Every provider on one graph, as percent left, for one kind of window at a time. */
+/** Every account on one graph, as percent left, for one kind of window at a time. */
 @Composable
 private fun HistoryBody(
     state: HistoryUiState,
@@ -67,11 +69,14 @@ private fun HistoryBody(
     val lines = combinedHistory(state.readings, state.group)
     // The axis covers the readings there are, not the whole range when most of it is empty.
     val from = chartStart(state.now.minus(state.range.span), lines.flatMap { it.history.segments.flatten() }.minOfOrNull { it.at }, state.now)
-    val chartLines = lines.map { ChartLine(it.provider.displayName, ProviderColors.of(it.provider), it.history) }
+    val dashes = lines.map { line -> lineDash(lines.filter { it.account.provider == line.account.provider }.indexOf(line)) }
+    // An account with several lines (Antigravity's model groups) needs each one's label to tell them apart.
+    val names = lines.map { line -> if (lines.count { it.account == line.account } > 1) "${line.account.displayName} ${line.label}" else line.account.displayName }
+    val chartLines = lines.mapIndexed { i, it -> ChartLine(names[i], ProviderColors.of(it.account.provider), it.history, dashes[i]) }
     val alertUsed = state.limits?.let { (if (state.group == WindowGroup.WEEKLY) it.weekly else it.session).toDouble() }
     val description = buildString {
         append("${state.group.label} history, last ${state.range.label}. ")
-        append(lines.joinToString(". ") { "${it.provider.displayName}: ${summary(it)}" }.ifEmpty { "No readings yet" })
+        append(lines.indices.joinToString(". ") { "${names[it]}: ${summary(lines[it])}" }.ifEmpty { "No readings yet" })
     }
 
     LazyColumn(
@@ -112,15 +117,16 @@ private fun HistoryBody(
         }
         // The legend doubles as each line's summary.
         lines.forEachIndexed { index, line ->
-            item(key = "${line.provider.name}:${line.label}") {
-                Arrive(index + 2) { LegendRow(line) }
+            item(key = "${line.account.id}:${line.label}") {
+                Arrive(index + 2) { LegendRow(line, dashes[index]) }
             }
         }
     }
 }
 
 @Composable
-private fun LegendRow(line: ProviderHistory) {
+private fun LegendRow(line: ProviderHistory, dash: Dp?) {
+    val color = ProviderColors.of(line.account.provider)
     Column {
         Rule()
         Row(
@@ -128,10 +134,12 @@ private fun LegendRow(line: ProviderHistory) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Box(Modifier.size(width = 18.dp, height = 3.dp).background(ProviderColors.of(line.provider), RoundedCornerShape(2.dp)))
-            ProviderMark(line.provider, size = 20.dp)
+            Canvas(Modifier.size(width = 18.dp, height = 3.dp)) {
+                drawLine(color, Offset(0f, center.y), Offset(size.width, center.y), strokeWidth = size.height, pathEffect = dashEffect(dash))
+            }
+            ProviderMark(line.account.provider, size = 20.dp)
             Column(Modifier.weight(1f)) {
-                Text(line.provider.displayName, style = MaterialTheme.typography.titleMedium)
+                Text(line.account.displayName, style = MaterialTheme.typography.titleMedium)
                 Text(line.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(summary(line), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

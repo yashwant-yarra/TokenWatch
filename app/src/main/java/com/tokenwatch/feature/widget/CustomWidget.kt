@@ -6,32 +6,42 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import com.tokenwatch.domain.model.AiProvider
+import com.tokenwatch.domain.model.AccountKey
+import com.tokenwatch.domain.model.ProviderSnapshot
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-/** What a widget shows: a style (which windows) and the chosen providers, kept in the app's provider order. */
-data class CustomWidgetConfig(val kind: WidgetKind, val providers: List<AiProvider>) {
-    /** The providers drawn: a session-only widget leaves out the ones without a session window. */
-    val shown: List<AiProvider> get() = providers.filter { it in kind.providers }
+/** What a widget shows: a style (which windows) and the chosen accounts, kept in the app's account order. */
+data class CustomWidgetConfig(val kind: WidgetKind, val accounts: List<AccountKey>) {
+    /** The accounts drawn: a session-only widget leaves out the ones without a session window. */
+    val shown: List<AccountKey> get() = accounts.filter { it.provider in kind.providers }.take(MAX_SHOWN)
 
-    fun encode(): String = kind.name + "|" + providers.joinToString(",") { it.name }
+    fun encode(): String = kind.name + "|" + accounts.joinToString(",") { it.id }
 
     companion object {
-        /** For a custom widget added from the launcher's own list, which arrives without a config. */
-        val DEFAULT = CustomWidgetConfig(WidgetKind.COMBINED, AiProvider.entries)
+        /** The meters a widget's layout has room for. */
+        const val MAX_SHOWN = 5
 
-        fun of(kind: WidgetKind) = CustomWidgetConfig(kind, kind.providers)
+        /**
+         * One account per provider: what the built-in widgets show, and a custom one that arrived without a config.
+         * There are more providers than meters, so connected ones are kept first, then put back in the usual order.
+         */
+        fun of(kind: WidgetKind, snapshots: List<ProviderSnapshot>): CustomWidgetConfig {
+            val active = snapshots.filter { it.isActive }.map { it.account }
+            return CustomWidgetConfig(
+                kind,
+                firstAccounts(snapshots).filter { it.provider in kind.providers }.sortedBy { it !in active }.take(MAX_SHOWN).sorted(),
+            )
+        }
 
-        /** Reads [encode]'s form; anything unreadable or without a known provider gives [DEFAULT]. */
-        fun decode(value: String?): CustomWidgetConfig {
-            val parts = value?.split("|") ?: return DEFAULT
-            val kind = WidgetKind.entries.firstOrNull { it.name == parts[0] } ?: return DEFAULT
-            val names = parts.getOrNull(1)?.split(",").orEmpty()
-            val providers = AiProvider.entries.filter { it.name in names }
-            return if (providers.isEmpty()) DEFAULT else CustomWidgetConfig(kind, providers)
+        /** Reads [encode]'s form; null for anything unreadable or without a known account. */
+        fun decode(value: String?): CustomWidgetConfig? {
+            val parts = value?.split("|") ?: return null
+            val kind = WidgetKind.entries.firstOrNull { it.name == parts[0] } ?: return null
+            val accounts = parts.getOrNull(1)?.split(",").orEmpty().mapNotNull(AccountKey::parse).distinct().sorted()
+            return if (accounts.isEmpty()) null else CustomWidgetConfig(kind, accounts)
         }
     }
 }
@@ -61,16 +71,16 @@ object CustomWidgets {
     }
 }
 
-/** A widget with the style and providers picked in Settings. Saving the config redraws it (see TokenWatchApp). */
+/** A widget with the style and accounts picked in Settings. Saving the config redraws it (see TokenWatchApp). */
 @AndroidEntryPoint
 class CustomWidgetReceiver : UsageWidgetReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         if (intent.action != CustomWidgets.ACTION_PINNED) return
         val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
-        val config = intent.getStringExtra(CustomWidgets.EXTRA_CONFIG)
+        val config = CustomWidgetConfig.decode(intent.getStringExtra(CustomWidgets.EXTRA_CONFIG))
         if (id == AppWidgetManager.INVALID_APPWIDGET_ID || config == null) return
-        save { settingsRepository.setCustomWidget(id, CustomWidgetConfig.decode(config).encode()) }
+        save { settingsRepository.setCustomWidget(id, config.encode()) }
     }
 
     override fun onDeleted(context: Context, ids: IntArray) {

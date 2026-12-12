@@ -1,7 +1,7 @@
 package com.tokenwatch.feature.dashboard
 
 import com.tokenwatch.core.ui.components.leftPercent
-import com.tokenwatch.domain.model.AiProvider
+import com.tokenwatch.domain.model.AccountKey
 import com.tokenwatch.domain.model.ConnectionStatus
 import com.tokenwatch.domain.model.ProviderSnapshot
 import com.tokenwatch.domain.model.QuotaWindow
@@ -10,44 +10,48 @@ import java.time.Instant
 import kotlin.math.abs
 
 /** A window's identity across reads. */
-data class WindowKey(val provider: AiProvider, val windowId: String)
+data class WindowKey(val account: AccountKey, val windowId: String)
 
-val QuotaWindow.key: WindowKey get() = WindowKey(provider, windowId)
+val QuotaWindow.key: WindowKey get() = WindowKey(account, windowId)
 
-/** One line of the departures board: a window to hang as a band, or a provider with nothing to show. */
+/** One line of the departures board: a window to hang as a band, or an account with nothing to show. */
 sealed interface BoardRow {
-    val provider: AiProvider
+    val account: AccountKey
 
-    data class Band(val window: QuotaWindow, val stale: Boolean) : BoardRow {
-        override val provider get() = window.provider
+    /** [accountLabel] is the signed-in address, given only when the provider has several accounts to tell apart. */
+    data class Band(val window: QuotaWindow, val stale: Boolean, val accountLabel: String? = null) : BoardRow {
+        override val account get() = window.account
     }
 
-    data class Empty(override val provider: AiProvider, val note: String) : BoardRow
+    data class Empty(override val account: AccountKey, val note: String) : BoardRow
 }
 
 /** A reading older than this is shown as stale even when the read itself succeeded. */
 val STALE_AFTER: Duration = Duration.ofHours(1)
 
 /**
- * Every window of every provider on one board, ranked by what runs out first. Windows with no reported
- * percent follow the ranked ones (they are never treated as 0%), then providers with nothing to show.
+ * Every window of every account on one board, ranked by what runs out first. Windows with no reported
+ * percent follow the ranked ones (they are never treated as 0%), then accounts with nothing to show.
+ * A provider's unconnected first account is left out while another of its accounts is connected.
  */
 fun boardRows(providers: List<ProviderSnapshot>, now: Instant): List<BoardRow> {
+    val active = providers.filter { it.isActive }.groupingBy { it.provider }.eachCount()
     val bands = providers
         .filter { it.isActive }
         .flatMap { snapshot ->
             val stale = snapshot.lastFailure != null || snapshot.connection.status != ConnectionStatus.CONNECTED ||
                 snapshot.fetchedAt?.let { Duration.between(it, now) > STALE_AFTER } == true
             // A window whose reset has passed since it was read no longer says what's left now.
-            snapshot.quotaWindows.map { BoardRow.Band(it, stale || it.resetsAt?.isBefore(now) == true) }
+            val label = snapshot.connection.accountLabel.takeIf { active.getValue(snapshot.provider) > 1 }
+            snapshot.quotaWindows.map { BoardRow.Band(it, stale || it.resetsAt?.isBefore(now) == true, label) }
         }
-        .sortedWith(compareBy<BoardRow.Band> { it.window.leftPercent ?: Double.MAX_VALUE }.thenBy { it.provider.ordinal })
+        .sortedWith(compareBy<BoardRow.Band> { it.window.leftPercent ?: Double.MAX_VALUE }.thenBy { it.account })
     val empty = providers
-        .filter { !it.isActive || it.quotaWindows.isEmpty() }
+        .filter { if (it.isActive) it.quotaWindows.isEmpty() else it.provider !in active }
         .sortedBy { !it.isActive }
         .map {
             BoardRow.Empty(
-                it.provider,
+                it.account,
                 when {
                     !it.isActive -> "Not connected"
                     it.lastFailure != null -> "Couldn't read usage"
