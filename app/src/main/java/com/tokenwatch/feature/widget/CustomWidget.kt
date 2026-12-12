@@ -13,7 +13,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-/** What a widget shows: a style (which windows) and the chosen accounts, kept in the app's account order. */
+/** These accounts in the user's widget [order]; ones missing from it go last, in the app's account order. */
+fun List<AccountKey>.inOrder(order: List<AccountKey>): List<AccountKey> =
+    sortedWith(compareBy({ account -> order.indexOf(account).takeIf { it >= 0 } ?: order.size }, { it }))
+
+/** What a widget shows: a style (which windows) and the chosen accounts, put in the user's order when drawn. */
 data class CustomWidgetConfig(val kind: WidgetKind, val accounts: List<AccountKey>) {
     /** The accounts drawn: a session-only widget leaves out the ones without a session window. */
     val shown: List<AccountKey> get() = accounts.filter { it.provider in kind.providers }.take(MAX_SHOWN)
@@ -26,13 +30,14 @@ data class CustomWidgetConfig(val kind: WidgetKind, val accounts: List<AccountKe
 
         /**
          * One account per provider: what the built-in widgets show, and a custom one that arrived without a config.
-         * There are more providers than meters, so connected ones are kept first, then put back in the usual order.
+         * There are more providers than meters, so connected ones are kept first, then put back in [order].
          */
-        fun of(kind: WidgetKind, snapshots: List<ProviderSnapshot>): CustomWidgetConfig {
+        fun of(kind: WidgetKind, snapshots: List<ProviderSnapshot>, order: List<AccountKey> = emptyList()): CustomWidgetConfig {
             val active = snapshots.filter { it.isActive }.map { it.account }
             return CustomWidgetConfig(
                 kind,
-                firstAccounts(snapshots).filter { it.provider in kind.providers }.sortedBy { it !in active }.take(MAX_SHOWN).sorted(),
+                firstAccounts(snapshots).filter { it.provider in kind.providers }.inOrder(order)
+                    .sortedBy { it !in active }.take(MAX_SHOWN).inOrder(order),
             )
         }
 

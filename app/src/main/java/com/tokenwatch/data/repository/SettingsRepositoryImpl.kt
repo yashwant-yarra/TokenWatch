@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.tokenwatch.domain.model.AccountKey
 import com.tokenwatch.domain.model.AppSettings
 import com.tokenwatch.domain.model.ThemeMode
 import com.tokenwatch.domain.repository.SettingsRepository
@@ -40,6 +41,7 @@ class SettingsRepositoryImpl @Inject constructor(
                     key.name.removePrefix(CUSTOM_WIDGET_PREFIX).takeIf { key.name.startsWith(CUSTOM_WIDGET_PREFIX) }
                         ?.toIntOrNull()?.let { id -> (value as? String)?.let { id to it } }
                 }.toMap(),
+                widgetOrder = p[WIDGET_ORDER]?.split(",").orEmpty().mapNotNull(AccountKey::parse),
             )
         }
 
@@ -59,6 +61,8 @@ class SettingsRepositoryImpl @Inject constructor(
         val key = stringPreferencesKey(CUSTOM_WIDGET_PREFIX + id)
         dataStore.edit { if (config == null) it.remove(key) else it[key] = config }
     }
+
+    override suspend fun setWidgetOrder(accounts: List<AccountKey>) = set(WIDGET_ORDER, accounts.joinToString(",") { it.id })
 
     override val lastSeen: Flow<Instant?> = dataStore.data
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
@@ -82,6 +86,7 @@ class SettingsRepositoryImpl @Inject constructor(
         val WEEKLY_ALERT = intPreferencesKey("weekly_alert_percent")
         val RESET_ALERTS = booleanPreferencesKey("reset_alerts")
         val LAST_SEEN = longPreferencesKey("dashboard_last_seen")
+        val WIDGET_ORDER = stringPreferencesKey("widget_order")
         const val CUSTOM_WIDGET_PREFIX = "custom_widget_"
     }
 }

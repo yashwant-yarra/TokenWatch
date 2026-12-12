@@ -4,7 +4,7 @@ Kotlin, Jetpack Compose, Material 3, MVVM, Hilt, Room, DataStore, Navigation Com
 Private Android app that reads subscription quota from the signed-in Claude, Codex, Gemini,
 GitHub Copilot, Grok, and Antigravity usage pages. Extracted percentages and reset times stay on-device in Room.
 
-Current version: **1.5.0**. Signed APKs and release notes are on the
+Current version: **1.6.0**. Signed APKs and release notes are on the
 [releases page](https://github.com/yashwant-yarra/TokenWatch/releases).
 
 ## Run
@@ -45,11 +45,13 @@ Provider markup changes may require an app update.
 - **Home-screen widgets**: "Current session", "Weekly & monthly", and "Session & weekly" (one row,
   resizable in width: session as the glass, weekly as a bar under it; an account with one limit gets one bar). Widgets draw your alert line
   and turn red past it. Copilot and Grok have no session window, so session widgets leave them out.
-  They show one account per provider, the first that's connected, for up to five providers; connected ones go first.
+  They show one account per provider, the first that's connected, for up to five providers; connected ones get the room first.
   An account with several limits of a kind (Antigravity) shows the one closest to running out.
 - **Custom widget**: in Settings, pick a style (session, weekly, or both) and up to five accounts to show,
   then add it to the home screen. Added from the launcher's own widget list, it shows the same accounts as
   the built-in widgets, in the "both" style.
+- **Widget order**: in Settings, move accounts up or down. Every widget follows it, including ones already placed;
+  with more accounts than room, the ones at the bottom are left out.
 - **Quick settings tile** showing the window closest to empty; tap it to re-read every connected account.
 
 ## Structure

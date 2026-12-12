@@ -14,9 +14,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,6 +38,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -48,6 +52,8 @@ import com.tokenwatch.BuildConfig
 import com.tokenwatch.core.ui.components.Arrive
 import com.tokenwatch.core.ui.components.BenchDialog
 import com.tokenwatch.core.ui.components.GlassToggle
+import com.tokenwatch.core.ui.components.Glyph
+import com.tokenwatch.core.ui.components.GlyphButton
 import com.tokenwatch.core.ui.components.InfoNote
 import com.tokenwatch.core.ui.components.LoadingState
 import com.tokenwatch.core.ui.components.LocalBottomBarPadding
@@ -215,6 +221,15 @@ private fun SettingsBody(settings: AppSettings, vm: SettingsViewModel, modifier:
 
         item {
             Arrive(5) {
+                Section(title = "Widget order") {
+                    val accounts by vm.accounts.collectAsStateWithLifecycle()
+                    WidgetOrder(accounts, vm::moveAccount)
+                }
+            }
+        }
+
+        item {
+            Arrive(6) {
                 Section(title = "Custom widget") {
                     val accounts by vm.accounts.collectAsStateWithLifecycle()
                     CustomWidgetBuilder(accounts)
@@ -223,7 +238,7 @@ private fun SettingsBody(settings: AppSettings, vm: SettingsViewModel, modifier:
         }
 
         item {
-            Arrive(6) {
+            Arrive(7) {
                 Section(title = "Your data") {
                     PlateButton("Delete usage and sign-ins", { confirm = "history" }, Modifier.fillMaxWidth(), style = PlateStyle.OUTLINE)
                 }
@@ -280,6 +295,30 @@ private fun BatteryOptimizationHint() {
         Modifier.fillMaxWidth(),
         style = PlateStyle.OUTLINE,
     )
+}
+
+/** The accounts in the order every widget shows them, each with arrows to move it. */
+@Composable
+private fun WidgetOrder(accounts: List<AccountKey>, onMove: (index: Int, by: Int) -> Unit) {
+    Text(
+        "The order accounts appear in every widget, including ones already on your home screen.",
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Column {
+        accounts.forEachIndexed { i, account ->
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(account.displayName, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium))
+                if (i > 0) GlyphButton(Glyph.CHEVRON, "Move ${account.displayName} up", { onMove(i, -1) }, Modifier.rotate(-90f))
+                // The last row keeps the gap so every up arrow stays in one column.
+                if (i < accounts.lastIndex) {
+                    GlyphButton(Glyph.CHEVRON, "Move ${account.displayName} down", { onMove(i, 1) }, Modifier.rotate(90f))
+                } else {
+                    Spacer(Modifier.width(48.dp))
+                }
+            }
+        }
+    }
 }
 
 /** Picks a style and accounts, then asks the launcher to place a widget with them. */

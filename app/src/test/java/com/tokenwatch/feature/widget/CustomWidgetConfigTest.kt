@@ -32,4 +32,20 @@ class CustomWidgetConfigTest {
         val config = CustomWidgetConfig.decode("COMBINED|CLAUDE-2,CODEX,CLAUDE,CODEX-3,GEMINI,GROK")!!
         assertEquals(listOf("CLAUDE", "CLAUDE-2", "CODEX", "CODEX-3", "GEMINI"), config.shown.map { it.id })
     }
+
+    @Test
+    fun ordersAccountsByTheUsersOrderWithUnplacedOnesLast() {
+        val accounts = listOf("GROK", "CODEX", "CLAUDE-2", "CLAUDE").map { AccountKey.parse(it)!! }
+        assertEquals(listOf("CLAUDE", "CLAUDE-2", "CODEX", "GROK"), accounts.inOrder(emptyList()).map { it.id })
+        // Gemini is in the order but not among these accounts, so it's ignored.
+        val order = listOf("GROK", "GEMINI", "CLAUDE-2").map { AccountKey.parse(it)!! }
+        assertEquals(listOf("GROK", "CLAUDE-2", "CLAUDE", "CODEX"), accounts.inOrder(order).map { it.id })
+    }
+
+    @Test
+    fun builtInWidgetsFollowTheOrderAndLeaveOutTheLast() {
+        val order = AiProvider.entries.reversed().map { AccountKey(it) }
+        // Nothing is connected, so the order alone decides who gets the room.
+        assertEquals(order.take(CustomWidgetConfig.MAX_SHOWN), CustomWidgetConfig.of(WidgetKind.WEEKLY, emptyList(), order).shown)
+    }
 }

@@ -15,4 +15,6 @@ data class AppSettings(
     val resetAlertsEnabled: Boolean = false,
     /** Custom home-screen widgets by widget id, each as "STYLE|PROVIDER,PROVIDER" (see CustomWidgetConfig). */
     val customWidgets: Map<Int, String> = emptyMap(),
+    /** The order every widget shows accounts in; accounts missing from it go last, in the app's usual order. */
+    val widgetOrder: List<AccountKey> = emptyList(),
 )

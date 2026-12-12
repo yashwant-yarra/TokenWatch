@@ -69,7 +69,7 @@ fun firstAccounts(snapshots: List<ProviderSnapshot>): List<AccountKey> =
     }
 
 /**
- * One meter per account, always in the same order, so bands never swap places. An account with several
+ * One meter per account, in the order given, so bands never swap places between reads. An account with several
  * windows of the kind (Antigravity's model groups) shows the one closest to its limit.
  */
 fun widgetMeters(
@@ -108,7 +108,7 @@ object UsageWidgets {
         CombinedWidgetReceiver::class.java to WidgetKind.COMBINED,
     )
 
-    /** Redraws every placed widget of every kind. Called whenever cached usage, alert limits or custom widgets change. */
+    /** Redraws every placed widget of every kind. Called whenever cached usage, alert limits, custom widgets or their order change. */
     fun updateAll(context: Context, snapshots: List<ProviderSnapshot>, settings: AppSettings) {
         val manager = AppWidgetManager.getInstance(context)
         (fixed.keys + CustomWidgetReceiver::class.java).forEach { receiver ->
@@ -119,9 +119,10 @@ object UsageWidgets {
     fun draw(context: Context, manager: AppWidgetManager, receiver: Class<*>, ids: IntArray, snapshots: List<ProviderSnapshot>, settings: AppSettings) {
         val limits = settings.alertLimits()
         ids.forEach { id ->
-            val config = fixed[receiver]?.let { CustomWidgetConfig.of(it, snapshots) }
-                ?: CustomWidgetConfig.decode(settings.customWidgets[id])
-                ?: CustomWidgetConfig.of(WidgetKind.COMBINED, snapshots)
+            val order = settings.widgetOrder
+            val config = fixed[receiver]?.let { CustomWidgetConfig.of(it, snapshots, order) }
+                ?: CustomWidgetConfig.decode(settings.customWidgets[id])?.let { it.copy(accounts = it.accounts.inOrder(order)) }
+                ?: CustomWidgetConfig.of(WidgetKind.COMBINED, snapshots, order)
             manager.updateAppWidget(id, render(context, config, snapshots, limits))
         }
     }
