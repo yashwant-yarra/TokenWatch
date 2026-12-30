@@ -49,7 +49,7 @@ class ConnectionsViewModel @Inject constructor(
         repository.snapshots,
         clockTicker(clock),
     ) { snapshots, now ->
-        if (snapshots.isEmpty()) ConnectionsUiState.Loading else ConnectionsUiState.Content(snapshots, now, separateSessionsSupported())
+        if (snapshots.isEmpty()) ConnectionsUiState.Loading else ConnectionsUiState.Content(snapshots.filter { it.account == it.account.source }, now, separateSessionsSupported())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ConnectionsUiState.Loading)
 
     fun signOut(account: AccountKey) {

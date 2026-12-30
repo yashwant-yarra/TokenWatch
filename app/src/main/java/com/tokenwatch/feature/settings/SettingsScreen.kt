@@ -149,6 +149,15 @@ private fun SettingsBody(settings: AppSettings, vm: SettingsViewModel, modifier:
 
         item {
             Arrive(1) {
+                Section(title = "Colors") {
+                    val accounts by vm.accounts.collectAsStateWithLifecycle()
+                    AccountColors(accounts, settings.colors, vm::setColor)
+                }
+            }
+        }
+
+        item {
+            Arrive(1) {
                 Section(title = "Background refresh") {
                     val enabled = settings.refreshIntervalMinutes > 0
                     ToggleRow(

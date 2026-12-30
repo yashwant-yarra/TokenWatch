@@ -16,6 +16,13 @@ enum class AiProvider(val displayName: String) {
     COPILOT("Copilot"),
     GROK("Grok"),
     ANTIGRAVITY("Antigravity"),
+
+    /** Antigravity's Claude and GPT limits, shown apart from its Gemini ones. Never stored: see [ProviderSnapshot.split]. */
+    ANTIGRAVITY_CLAUDE("Antigravity Claude"),
+    ;
+
+    /** The provider whose sign-in and usage page this one's limits come from: itself, except for Antigravity's Claude side. */
+    val source: AiProvider get() = if (this == ANTIGRAVITY_CLAUDE) ANTIGRAVITY else this
 }
 
 /**
@@ -28,6 +35,9 @@ data class AccountKey(val provider: AiProvider, val number: Int = 1) : Comparabl
 
     /** "Claude", "Claude 2". */
     val displayName: String get() = if (number == 1) provider.displayName else "${provider.displayName} $number"
+
+    /** The account that is signed in to, read and stored for this one; see [AiProvider.source]. */
+    val source: AccountKey get() = copy(provider = provider.source)
 
     override fun compareTo(other: AccountKey): Int = compareValuesBy(this, other, { it.provider }, { it.number })
 
@@ -136,6 +146,10 @@ data class QuotaWindow(
     val accountNumber: Int = 1,
 ) {
     val account: AccountKey get() = AccountKey(provider, accountNumber)
+
+    /** This window under the provider it's shown as. The page names Antigravity's groups, so the one naming Claude is its Claude side. */
+    fun split(): QuotaWindow =
+        if (provider == AiProvider.ANTIGRAVITY && "claude" in windowId) copy(provider = AiProvider.ANTIGRAVITY_CLAUDE) else this
 }
 
 @Serializable
@@ -203,4 +217,18 @@ data class ProviderSnapshot(
     val account: AccountKey get() = connection.account
     val hasData: Boolean get() = quotaWindows.isNotEmpty() || tokenUsage.isNotEmpty() || costs.isNotEmpty()
     val isActive: Boolean get() = connection.status != ConnectionStatus.DISCONNECTED
+
+    /** What the app shows for this stored snapshot: itself, or Antigravity's Gemini and Claude sides as two. */
+    fun split(): List<ProviderSnapshot> {
+        val (claude, own) = quotaWindows.map { it.split() }.partition { it.provider != provider }
+        if (claude.isEmpty()) return listOf(this)
+        fun part(provider: AiProvider, windows: List<QuotaWindow>) = copy(
+            connection = connection.copy(
+                provider = provider,
+                capabilities = connection.capabilities.copy(resetTimes = windows.any { it.resetsAt != null }),
+            ),
+            quotaWindows = windows,
+        )
+        return listOf(part(provider, own), part(AiProvider.ANTIGRAVITY_CLAUDE, claude))
+    }
 }

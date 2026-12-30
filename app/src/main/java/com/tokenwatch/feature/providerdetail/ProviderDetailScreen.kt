@@ -75,11 +75,12 @@ fun ProviderDetailScreen(
     }
     ProviderDetailContent(
         title = viewModel.account.displayName,
+        signInName = viewModel.account.source.displayName,
         state = state,
         onBack = onBack,
         onRefresh = viewModel::refresh,
         onHistoryRange = viewModel::setHistoryRange,
-        onConnect = { onWebSession(viewModel.account) },
+        onConnect = { onWebSession(viewModel.account.source) },
         onDisconnect = viewModel::signOut,
     )
 }
@@ -88,6 +89,8 @@ fun ProviderDetailScreen(
 @Composable
 fun ProviderDetailContent(
     title: String,
+    /** The account signing out ends: Antigravity for its Claude side too. */
+    signInName: String,
     state: ProviderDetailUiState,
     onBack: () -> Unit,
     onRefresh: () -> Unit,
@@ -128,8 +131,8 @@ fun ProviderDetailContent(
     }
     if (confirmDisconnect) {
         BenchDialog(
-            title = "Sign out of $title?",
-            text = "You're signed out of $title in this app and its cached usage is removed from this device.",
+            title = "Sign out of $signInName?",
+            text = "You're signed out of $signInName in this app and its cached usage is removed from this device.",
             confirmLabel = "Sign out",
             onConfirm = {
                 confirmDisconnect = false
@@ -265,7 +268,7 @@ private fun DetailBody(
         item {
             Rule()
             PlateButton(
-                "Sign out of ${connection.account.displayName}",
+                "Sign out of ${connection.account.source.displayName}",
                 onDisconnect,
                 style = PlateStyle.QUIET,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -278,7 +281,7 @@ private fun DetailBody(
 /** Each window's history as percent left, over the chosen range. */
 @Composable
 private fun HistorySection(state: ProviderDetailUiState.Content, windows: List<QuotaWindow>, onRange: (HistoryRange) -> Unit) {
-    val sand = ProviderColors.of(state.snapshot.provider)
+    val sand = ProviderColors.of(state.snapshot.account)
     val rangeStart = state.now.minus(state.historyRange.span)
     Section(title = "History") {
         ScaleSelector(HistoryRange.entries, state.historyRange, { it.label }, onRange)

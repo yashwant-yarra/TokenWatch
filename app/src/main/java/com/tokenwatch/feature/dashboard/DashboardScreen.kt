@@ -144,7 +144,8 @@ fun DashboardContent(
                     wasRefreshing = state.isRefreshing
                 }
                 val pass = state.rows.passWindow()
-                val failures = state.providers.filter { it.isActive && it.lastFailure != null }
+                // One slip per page that failed, not one for each side of Antigravity.
+                val failures = state.providers.filter { it.isActive && it.lastFailure != null && it.account == it.account.source }
                 PullToRefreshBox(
                     isRefreshing = state.isRefreshing,
                     onRefresh = onRefreshAll,
@@ -233,7 +234,7 @@ private fun Pass(state: DashboardUiState.Content, band: BoardRow.Band?, onRefres
     Row(
         Modifier
             .fillMaxWidth()
-            .background(ProviderColors.band(provider))
+            .background(ProviderColors.band(window.account))
             .clickable(onClickLabel = "Open $name", role = Role.Button, onClick = onClick)
             .drawWithContent {
                 drawContent()
@@ -354,7 +355,7 @@ internal fun verdict(windows: List<Pair<AccountKey, QuotaWindow>>, limits: Alert
 @Preview(name = "Dashboard, dark", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun DashboardEmptyPreview() {
-    TokenWatchTheme(darkTheme = isSystemInDarkTheme()) {
+    TokenWatchTheme(darkTheme = isSystemInDarkTheme(), tints = emptyMap()) {
         DashboardContent(DashboardUiState.Empty, {}, {}, {}, {})
     }
 }

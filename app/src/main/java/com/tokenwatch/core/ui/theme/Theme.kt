@@ -17,6 +17,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.tokenwatch.R
 import com.tokenwatch.core.ui.components.InkWash
+import com.tokenwatch.domain.model.AccountKey
+import com.tokenwatch.domain.model.BandTint
 
 val LocalIsDarkTheme = staticCompositionLocalOf { false }
 
@@ -132,8 +134,8 @@ private val AppTypography = Typography(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun TokenWatchTheme(darkTheme: Boolean, content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalIsDarkTheme provides darkTheme) {
+fun TokenWatchTheme(darkTheme: Boolean, tints: Map<AccountKey, BandTint>, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalIsDarkTheme provides darkTheme, LocalBandTints provides tints) {
         val colors = if (darkTheme) DarkColors else LightColors
         MaterialTheme(colorScheme = colors, typography = AppTypography) {
             // No platform ripple or stretch: presses wash with ink, lists stop at their edge.

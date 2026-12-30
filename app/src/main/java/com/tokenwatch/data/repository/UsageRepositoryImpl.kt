@@ -54,20 +54,22 @@ class UsageRepositoryImpl @Inject constructor(
     override val hasRefreshed: StateFlow<Boolean> = _hasRefreshed.asStateFlow()
 
     override val snapshots: Flow<List<ProviderSnapshot>> = dao.observeAll()
-        .map { rows -> rows.mapNotNull(::decode).sortedBy { it.account } }
+        .map { rows -> rows.mapNotNull(::decode).flatMap { it.split() }.sortedBy { it.account } }
         .distinctUntilChanged()
 
     override fun snapshot(account: AccountKey): Flow<ProviderSnapshot?> =
         snapshots.map { list -> list.firstOrNull { it.account == account } }.distinctUntilChanged()
 
     override suspend fun refreshAll() {
-        AiProvider.entries.forEach { provider ->
+        AiProvider.entries.filter { it == it.source }.forEach { provider ->
             if (dao.get(provider.name) == null) write(ProviderSnapshot(connection = placeholderConnection(provider)))
         }
         _hasRefreshed.value = true
     }
 
-    override suspend fun disconnect(account: AccountKey) {
+    override suspend fun disconnect(account: AccountKey) = disconnectSource(account.source)
+
+    private suspend fun disconnectSource(account: AccountKey) {
         _refreshing.update { it - account }
         writes.withLock {
             // Signing out removes that account's usage from the device, history included. History goes first:
@@ -77,9 +79,12 @@ class UsageRepositoryImpl @Inject constructor(
         }
     }
 
-    override fun requestRefresh(account: AccountKey) = _refreshing.update { it + account }
+    override fun requestRefresh(account: AccountKey) = _refreshing.update { it + account.source }
 
-    override suspend fun saveWebPayload(account: AccountKey, rawJson: String, signIn: Boolean) {
+    override suspend fun saveWebPayload(account: AccountKey, rawJson: String, signIn: Boolean) =
+        saveSourcePayload(account.source, rawJson, signIn)
+
+    private suspend fun saveSourcePayload(account: AccountKey, rawJson: String, signIn: Boolean) {
         val observedAt = clock.instant()
         val payload = parseSanitizedQuotaPayload(json, rawJson, account, observedAt)
         val (old, snapshot) = writes.withLock {
@@ -90,7 +95,8 @@ class UsageRepositoryImpl @Inject constructor(
             record(payload.windows)
             old to snapshot
         }
-        alerts.onUsageRead(old, snapshot)
+        val before = old?.split().orEmpty()
+        snapshot.split().forEach { new -> alerts.onUsageRead(before.firstOrNull { it.account == new.account }, new) }
     }
 
     private fun connectedSnapshot(account: AccountKey, payload: SanitizedQuotaPayload, old: ProviderSnapshot?, observedAt: Instant) =
@@ -115,7 +121,9 @@ class UsageRepositoryImpl @Inject constructor(
             fetchedAt = observedAt,
         )
 
-    override suspend fun finishRefresh(account: AccountKey, failure: UsageFailure?) {
+    override suspend fun finishRefresh(account: AccountKey, failure: UsageFailure?) = finishSourceRefresh(account.source, failure)
+
+    private suspend fun finishSourceRefresh(account: AccountKey, failure: UsageFailure?) {
         if (failure != null) {
             writes.withLock {
                 // Signed out while the read was running: there is nothing left to mark.
@@ -131,7 +139,7 @@ class UsageRepositoryImpl @Inject constructor(
     override suspend fun clearCache() = writes.withLock {
         dao.clear()
         readings.clear()
-        AiProvider.entries.forEach { write(ProviderSnapshot(connection = placeholderConnection(it))) }
+        AiProvider.entries.filter { it == it.source }.forEach { write(ProviderSnapshot(connection = placeholderConnection(it))) }
     }
 
     private suspend fun write(snapshot: ProviderSnapshot) {
@@ -156,7 +164,8 @@ class UsageRepositoryImpl @Inject constructor(
     )
 
     override fun history(account: AccountKey, since: Instant): Flow<List<QuotaWindow>> =
-        readings.observeSince(account.id, since.toEpochMilli()).map { rows -> rows.mapNotNull(::toWindow) }
+        readings.observeSince(account.source.id, since.toEpochMilli())
+            .map { rows -> rows.mapNotNull(::toWindow).filter { it.account == account } }
 
     override fun historyAll(since: Instant): Flow<List<QuotaWindow>> =
         readings.observeAllSince(since.toEpochMilli()).map { rows -> rows.mapNotNull(::toWindow) }
@@ -175,7 +184,7 @@ class UsageRepositoryImpl @Inject constructor(
             observedAt = Instant.ofEpochMilli(row.observedAtMillis),
             source = UsageSource.WEB_PAGE,
             accountNumber = account.number,
-        )
+        ).split()
     }
 
     /** Keeps each reading for the history chart, and drops readings older than [HISTORY_KEPT]. */

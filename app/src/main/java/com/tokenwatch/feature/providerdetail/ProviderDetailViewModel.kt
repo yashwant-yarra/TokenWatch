@@ -30,7 +30,7 @@ import kotlinx.coroutines.launch
 sealed interface ProviderDetailUiState {
     data object Loading : ProviderDetailUiState
 
-    /** Signing out removes any account but a provider's first, so there is nothing left to show. */
+    /** Signing out removes any account but a provider's first, and Antigravity's Claude side, so there is nothing left to show. */
     data object Removed : ProviderDetailUiState
 
     data class Content(
@@ -69,9 +69,9 @@ class ProviderDetailViewModel @Inject constructor(
         history,
     ) { snapshot, refreshing, now, settings, (range, readings) ->
         if (snapshot == null) {
-            if (account.number == 1) ProviderDetailUiState.Loading else ProviderDetailUiState.Removed
+            if (account.number == 1 && account == account.source) ProviderDetailUiState.Loading else ProviderDetailUiState.Removed
         } else {
-            ProviderDetailUiState.Content(snapshot, now, account in refreshing, settings.alertLimits(), range, readings)
+            ProviderDetailUiState.Content(snapshot, now, account.source in refreshing, settings.alertLimits(), range, readings)
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProviderDetailUiState.Loading)
 

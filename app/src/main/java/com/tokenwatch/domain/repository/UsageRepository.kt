@@ -8,9 +8,14 @@ import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
-/** Room is the single source of truth: refreshes write to it and the UI observes it. */
+/**
+ * Room is the single source of truth: refreshes write to it and the UI observes it. Antigravity's Claude side
+ * is read, refreshed and signed out together with Antigravity; asking for either does both ([AccountKey.source]).
+ */
 interface UsageRepository {
     val snapshots: Flow<List<ProviderSnapshot>>
+
+    /** Accounts being re-read, by their [AccountKey.source]. */
     val refreshing: StateFlow<Set<AccountKey>>
     val hasRefreshed: StateFlow<Boolean>
 

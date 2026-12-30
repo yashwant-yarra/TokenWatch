@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tokenwatch.domain.model.AccountKey
 import com.tokenwatch.domain.model.AppSettings
+import com.tokenwatch.domain.model.BandTint
 import com.tokenwatch.domain.model.ThemeMode
 import com.tokenwatch.domain.repository.SettingsRepository
 import com.tokenwatch.domain.repository.UsageRepository
@@ -50,6 +51,8 @@ class SettingsViewModel @Inject constructor(
     val events: SharedFlow<SettingsEvent> = _events.asSharedFlow()
 
     fun setTheme(mode: ThemeMode) = launch { settingsRepository.setThemeMode(mode) }
+
+    fun setColor(account: AccountKey, tint: BandTint?) = launch { settingsRepository.setColor(account, tint) }
 
     fun setRefreshInterval(minutes: Int) = launch {
         settingsRepository.setRefreshIntervalMinutes(minutes)

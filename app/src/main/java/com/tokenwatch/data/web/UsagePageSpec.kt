@@ -23,7 +23,7 @@ data class UsagePageSpec(
         AiProvider.GEMINI -> setOf("gemini.google.com", "google.com")
         AiProvider.COPILOT -> setOf("github.com")
         AiProvider.GROK -> setOf("grok.com", "x.ai")
-        AiProvider.ANTIGRAVITY -> setOf("antigravity.google.com", "google.com")
+        AiProvider.ANTIGRAVITY, AiProvider.ANTIGRAVITY_CLAUDE -> setOf("antigravity.google.com", "google.com")
     }
 
     /**
@@ -137,6 +137,7 @@ data class UsagePageSpec(
                 signInUrl = "https://accounts.google.com/ServiceLogin?continue=" +
                     "https%3A%2F%2Fantigravity.google.com%2Fremote%3FsettingsOpen%3Dtrue%26settingsScreen%3DUsage",
             )
+            AiProvider.ANTIGRAVITY_CLAUDE -> forProvider(provider.source)
         }
 
         // Account readers: a JS expression giving the signed-in email the page itself holds, or null.

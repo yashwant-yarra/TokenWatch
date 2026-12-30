@@ -101,7 +101,8 @@ internal suspend fun readConnectedProviders(context: Context, repository: UsageR
     val connected = repository.snapshots.first()
         .filter { it.connection.status == ConnectionStatus.CONNECTED }
         .sortedBy { it.fetchedAt }
-        .map { it.account }
+        .map { it.account.source }
+        .distinct()
     connected.forEach { account ->
         val failure = withContext(Dispatchers.Main) {
             readInvisibleWebView(context, account) { payload ->

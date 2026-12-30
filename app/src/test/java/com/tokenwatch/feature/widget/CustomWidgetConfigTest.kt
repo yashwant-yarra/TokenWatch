@@ -44,7 +44,7 @@ class CustomWidgetConfigTest {
 
     @Test
     fun builtInWidgetsFollowTheOrderAndLeaveOutTheLast() {
-        val order = AiProvider.entries.reversed().map { AccountKey(it) }
+        val order = AiProvider.entries.filter { it == it.source }.reversed().map { AccountKey(it) }
         // Nothing is connected, so the order alone decides who gets the room.
         assertEquals(order.take(CustomWidgetConfig.MAX_SHOWN), CustomWidgetConfig.of(WidgetKind.WEEKLY, emptyList(), order).shown)
     }
