@@ -77,7 +77,7 @@ class UsagePageSpecTest {
     }
 
     @Test
-    fun `Antigravity sign-in returns to its Models settings`() {
+    fun `Antigravity sign-in returns to its Usage settings`() {
         val spec = UsagePageSpec.forProvider(AiProvider.ANTIGRAVITY)
         assertTrue(spec.allows(spec.url))
         assertTrue(spec.allows(spec.signInUrl))

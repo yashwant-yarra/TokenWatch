@@ -288,7 +288,7 @@ private const val GOOGLE_HINT = "If Google says this browser or app isn't secure
 
 // An account new to Antigravity's web app gets its introduction first, which doesn't lead back to the usage page.
 private const val ANTIGRAVITY_HINT = "Usage is saved automatically once it appears. If Antigravity shows its " +
-    "introduction, finish it, then open Settings and Models."
+    "introduction, finish it, then open Settings and Usage."
 
 private const val CLAUDE_LOGIN_URL = "https://claude.ai/login"
 

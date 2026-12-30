@@ -129,13 +129,13 @@ data class UsagePageSpec(
             )
             AiProvider.ANTIGRAVITY -> UsagePageSpec(
                 provider,
-                // Opens the web app's Settings > Models panel directly (seen 2026-12-12).
-                "https://antigravity.google.com/remote?settingsOpen=true&settingsScreen=Models",
+                // Opens the web app's Settings > Usage panel directly (seen 2026-12-30; the limits were under Models before).
+                "https://antigravity.google.com/remote?settingsOpen=true&settingsScreen=Usage",
                 setOf("antigravity.google.com") + GOOGLE_SIGN_IN,
                 ANTIGRAVITY_SCRIPT,
                 // Signed out, the page stays put with only a "Sign in" link, so sign-in starts at Google.
                 signInUrl = "https://accounts.google.com/ServiceLogin?continue=" +
-                    "https%3A%2F%2Fantigravity.google.com%2Fremote%3FsettingsOpen%3Dtrue%26settingsScreen%3DModels",
+                    "https%3A%2F%2Fantigravity.google.com%2Fremote%3FsettingsOpen%3Dtrue%26settingsScreen%3DUsage",
             )
         }
 
@@ -317,8 +317,8 @@ data class UsagePageSpec(
               }
               const read = windows.filter(window => window.percent !== null);
               if (!read.length) {
-                // At phone width the address only opens the Settings menu, so choose Models; a later poll reads it.
-                [...document.querySelectorAll('[role="dialog"] button')].find(button => clean(button.innerText) === "Models")?.click();
+                // At phone width the address only opens the Settings menu, so choose Usage; a later poll reads it.
+                [...document.querySelectorAll('[role="dialog"] button')].find(button => clean(button.innerText) === "Usage")?.click();
                 return null;
               }
               return JSON.stringify({schemaVersion: 1, planName, accountLabel: $GOOGLE_ACCOUNT, windows: read});
