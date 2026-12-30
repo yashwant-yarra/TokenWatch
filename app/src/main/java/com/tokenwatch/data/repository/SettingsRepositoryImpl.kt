@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.tokenwatch.domain.model.AccountKey
 import com.tokenwatch.domain.model.AppSettings
+import com.tokenwatch.domain.model.BandTint
 import com.tokenwatch.domain.model.ThemeMode
 import com.tokenwatch.domain.repository.SettingsRepository
 import java.io.IOException
@@ -42,6 +43,10 @@ class SettingsRepositoryImpl @Inject constructor(
                         ?.toIntOrNull()?.let { id -> (value as? String)?.let { id to it } }
                 }.toMap(),
                 widgetOrder = p[WIDGET_ORDER]?.split(",").orEmpty().mapNotNull(AccountKey::parse),
+                colors = p.asMap().mapNotNull { (key, value) ->
+                    key.name.removePrefix(COLOR_PREFIX).takeIf { key.name.startsWith(COLOR_PREFIX) }
+                        ?.let(AccountKey::parse)?.let { account -> BandTint.decode(value as? String)?.let { account to it } }
+                }.toMap(),
             )
         }
 
@@ -63,6 +68,11 @@ class SettingsRepositoryImpl @Inject constructor(
     }
 
     override suspend fun setWidgetOrder(accounts: List<AccountKey>) = set(WIDGET_ORDER, accounts.joinToString(",") { it.id })
+
+    override suspend fun setColor(account: AccountKey, tint: BandTint?) {
+        val key = stringPreferencesKey(COLOR_PREFIX + account.id)
+        dataStore.edit { if (tint == null) it.remove(key) else it[key] = tint.encode() }
+    }
 
     override val lastSeen: Flow<Instant?> = dataStore.data
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
@@ -88,5 +98,6 @@ class SettingsRepositoryImpl @Inject constructor(
         val LAST_SEEN = longPreferencesKey("dashboard_last_seen")
         val WIDGET_ORDER = stringPreferencesKey("widget_order")
         const val CUSTOM_WIDGET_PREFIX = "custom_widget_"
+        const val COLOR_PREFIX = "color_"
     }
 }

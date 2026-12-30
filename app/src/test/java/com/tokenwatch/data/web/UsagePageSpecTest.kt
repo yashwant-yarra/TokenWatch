@@ -77,7 +77,7 @@ class UsagePageSpecTest {
     }
 
     @Test
-    fun `Antigravity sign-in returns to its Models settings`() {
+    fun `Antigravity sign-in returns to its Usage settings`() {
         val spec = UsagePageSpec.forProvider(AiProvider.ANTIGRAVITY)
         assertTrue(spec.allows(spec.url))
         assertTrue(spec.allows(spec.signInUrl))
@@ -100,7 +100,9 @@ class UsagePageSpecTest {
         AiProvider.entries.forEach { assertEquals(UsagePageSpec.forProvider(it), UsagePageSpec.forAccount(AccountKey(it))) }
         assertEquals("claude-2", profile(AiProvider.CLAUDE, 2))
         assertEquals("gemini-2", profile(AiProvider.GEMINI, 2))
-        val further = AiProvider.entries.flatMap { p -> (2..4).map { profile(p, it) } }
+        // Antigravity's Claude side is read with Antigravity's own sign-in, whichever account it is.
+        assertEquals(profile(AiProvider.ANTIGRAVITY, 2), profile(AiProvider.ANTIGRAVITY_CLAUDE, 2))
+        val further = AiProvider.entries.filter { it == it.source }.flatMap { p -> (2..4).map { profile(p, it) } }
         assertEquals(further.size, further.filterNotNull().toSet().size)
     }
 }

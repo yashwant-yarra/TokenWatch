@@ -13,6 +13,7 @@ import android.view.View
 import android.widget.RemoteViews
 import com.tokenwatch.MainActivity
 import com.tokenwatch.R
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.res.ResourcesCompat
 import com.tokenwatch.core.ui.components.AlertLimits
 import com.tokenwatch.core.ui.components.alertLimits
@@ -22,6 +23,7 @@ import com.tokenwatch.core.util.Format
 import com.tokenwatch.domain.model.AccountKey
 import com.tokenwatch.domain.model.AiProvider
 import com.tokenwatch.domain.model.AppSettings
+import com.tokenwatch.domain.model.BandTint
 import com.tokenwatch.domain.model.ProviderSnapshot
 import com.tokenwatch.domain.model.QuotaWindowType
 import com.tokenwatch.domain.repository.SettingsRepository
@@ -62,15 +64,18 @@ data class WidgetMeter(
     val leftPercent: Double? get() = usedPercent?.let { (100.0 - it).coerceIn(0.0, 100.0) }
 }
 
-/** Each provider's first connected account (its account 1 when none is), for widgets with one meter per provider. */
+/**
+ * Each provider's first connected account (its account 1 when none is), for widgets with one meter per provider.
+ * Antigravity's Claude side is there only once it has been read: unconnected, Antigravity stands for both.
+ */
 fun firstAccounts(snapshots: List<ProviderSnapshot>): List<AccountKey> =
-    AiProvider.entries.map { provider ->
-        snapshots.filter { it.provider == provider && it.isActive }.minOfOrNull { it.account } ?: AccountKey(provider)
+    AiProvider.entries.mapNotNull { provider ->
+        snapshots.filter { it.provider == provider && it.isActive }.minOfOrNull { it.account } ?: AccountKey(provider).takeIf { it == it.source }
     }
 
 /**
  * One meter per account, in the order given, so bands never swap places between reads. An account with several
- * windows of the kind (Antigravity's model groups) shows the one closest to its limit.
+ * windows of the kind shows the one closest to its limit.
  */
 fun widgetMeters(
     snapshots: List<ProviderSnapshot>,
@@ -108,7 +113,7 @@ object UsageWidgets {
         CombinedWidgetReceiver::class.java to WidgetKind.COMBINED,
     )
 
-    /** Redraws every placed widget of every kind. Called whenever cached usage, alert limits, custom widgets or their order change. */
+    /** Redraws every placed widget of every kind. Called whenever cached usage, alert limits, custom widgets, their order or colors change. */
     fun updateAll(context: Context, snapshots: List<ProviderSnapshot>, settings: AppSettings) {
         val manager = AppWidgetManager.getInstance(context)
         (fixed.keys + CustomWidgetReceiver::class.java).forEach { receiver ->
@@ -123,11 +128,11 @@ object UsageWidgets {
             val config = fixed[receiver]?.let { CustomWidgetConfig.of(it, snapshots, order) }
                 ?: CustomWidgetConfig.decode(settings.customWidgets[id])?.let { it.copy(accounts = it.accounts.inOrder(order)) }
                 ?: CustomWidgetConfig.of(WidgetKind.COMBINED, snapshots, order)
-            manager.updateAppWidget(id, render(context, config, snapshots, limits))
+            manager.updateAppWidget(id, render(context, config, snapshots, limits, settings.colors))
         }
     }
 
-    fun render(context: Context, config: CustomWidgetConfig, snapshots: List<ProviderSnapshot>, limits: AlertLimits?): RemoteViews {
+    fun render(context: Context, config: CustomWidgetConfig, snapshots: List<ProviderSnapshot>, limits: AlertLimits?, tints: Map<AccountKey, BandTint>): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_usage)
         val kind = config.kind
         val meters = if (kind == WidgetKind.COMBINED) {
@@ -137,7 +142,7 @@ object UsageWidgets {
         }
         columnIds.forEachIndexed { i, column -> views.setViewVisibility(column, if (i < meters.size) View.VISIBLE else View.GONE) }
         meters.forEachIndexed { i, (meter, bar) ->
-            views.setImageViewBitmap(meterIds[i], bandBitmap(context, meter, bar))
+            views.setImageViewBitmap(meterIds[i], bandBitmap(context, meter, bar, ProviderColors.band(meter.account, tints[meter.account]).toArgb()))
             views.setContentDescription(
                 meterIds[i],
                 meter.account.displayName + " " + describe(meter, kind.title) +
@@ -159,7 +164,7 @@ object UsageWidgets {
 
     // A sign band and its reading in one bitmap, drawn for the theme at render time; a light/dark switch
     // shows on the next usage update. With [bar], the weekly window hangs as a thin second band.
-    private fun bandBitmap(context: Context, meter: WidgetMeter, bar: WidgetMeter? = null): Bitmap {
+    private fun bandBitmap(context: Context, meter: WidgetMeter, bar: WidgetMeter?, fill: Int): Bitmap {
         val dm = context.resources.displayMetrics
         val d = dm.density
         val bitmap = Bitmap.createBitmap((72 * d).toInt(), (42 * d).toInt(), Bitmap.Config.ARGB_8888)
@@ -173,20 +178,21 @@ object UsageWidgets {
         val plate = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF111111.toInt() }
         draw.drawRect(0f, 0f, 22 * d, 22 * d, plate)
         val logo = context.getDrawable(logoFor(meter.account.provider))!!.mutate()
-        if (meter.account.provider in setOf(AiProvider.CODEX, AiProvider.COPILOT, AiProvider.GROK, AiProvider.ANTIGRAVITY)) logo.setTint(0xFFFFFFFF.toInt())
+        if (meter.account.provider in setOf(AiProvider.CODEX, AiProvider.COPILOT, AiProvider.GROK, AiProvider.ANTIGRAVITY, AiProvider.ANTIGRAVITY_CLAUDE)) logo.setTint(0xFFFFFFFF.toInt())
         logo.setBounds((4 * d).toInt(), (4 * d).toInt(), (18 * d).toInt(), (18 * d).toInt())
         logo.draw(draw)
-        // Accounts of one provider share its mark and colour, so further ones carry their number in the plate's corner.
-        if (meter.account.number > 1) {
-            val digits = meter.account.number.toString()
+        // Accounts of one provider share its mark, so further ones carry their number in the plate's corner.
+        // Antigravity's Claude side shares its mark too, so it carries a C.
+        val badge = (if (meter.account.provider == AiProvider.ANTIGRAVITY_CLAUDE) "C" else "") + (meter.account.number.takeIf { it > 1 } ?: "")
+        if (badge.isNotEmpty()) {
             val number = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 typeface = ResourcesCompat.getFont(context, R.font.inter_bold)
                 textSize = 10 * d
                 color = 0xFFFFFFFF.toInt()
             }
-            val start = 21 * d - number.measureText(digits)
+            val start = 21 * d - number.measureText(badge)
             draw.drawRect(start - 1.5f * d, 12 * d, 22 * d, 22 * d, plate)
-            draw.drawText(digits, start, 21 * d, number)
+            draw.drawText(badge, start, 21 * d, number)
         }
         // Past the user's alert line (or nearly full when alerts are off) the numeral turns to the alert color.
         val numeral = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -208,7 +214,7 @@ object UsageWidgets {
             draw.drawRect(0f, top, width, top + height, paint)
             // The fill only when the window is known, so a missing reading never reads as 0%.
             m.leftPercent?.let { l ->
-                paint.color = ProviderColors.bandArgb(m.account.provider)
+                paint.color = fill
                 draw.drawRect(0f, top, width * (l / 100.0).toFloat(), top + height, paint)
             }
             // The user's alert line, ticked the same way as in the app.
@@ -233,7 +239,7 @@ object UsageWidgets {
         AiProvider.GEMINI -> R.drawable.ic_provider_gemini
         AiProvider.COPILOT -> R.drawable.ic_provider_copilot
         AiProvider.GROK -> R.drawable.ic_provider_grok
-        AiProvider.ANTIGRAVITY -> R.drawable.ic_provider_antigravity
+        AiProvider.ANTIGRAVITY, AiProvider.ANTIGRAVITY_CLAUDE -> R.drawable.ic_provider_antigravity
     }
 }
 

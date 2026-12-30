@@ -75,12 +75,12 @@ fun ProviderMark(provider: AiProvider, size: Dp = 22.dp, tint: Color = MaterialT
         AiProvider.CLAUDE -> Image(painterResource(R.drawable.ic_provider_claude), null, Modifier.size(size))
         AiProvider.GEMINI -> Image(painterResource(R.drawable.ic_provider_gemini), null, Modifier.size(size))
         // The OpenAI, Copilot, Grok and Antigravity marks are monochrome, so they follow the theme's text color.
-        AiProvider.CODEX, AiProvider.COPILOT, AiProvider.GROK, AiProvider.ANTIGRAVITY -> Image(
+        AiProvider.CODEX, AiProvider.COPILOT, AiProvider.GROK, AiProvider.ANTIGRAVITY, AiProvider.ANTIGRAVITY_CLAUDE -> Image(
             painterResource(
                 when (provider) {
                     AiProvider.CODEX -> R.drawable.ic_provider_codex
                     AiProvider.COPILOT -> R.drawable.ic_provider_copilot
-                    AiProvider.ANTIGRAVITY -> R.drawable.ic_provider_antigravity
+                    AiProvider.ANTIGRAVITY, AiProvider.ANTIGRAVITY_CLAUDE -> R.drawable.ic_provider_antigravity
                     else -> R.drawable.ic_provider_grok
                 },
             ),

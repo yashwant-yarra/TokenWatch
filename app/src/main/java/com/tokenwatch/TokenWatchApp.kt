@@ -24,13 +24,13 @@ class TokenWatchApp : Application() {
     override fun onCreate() {
         super.onCreate()
         // Every usage write (sign-in, pull to refresh, background refresh) lands in Room, so one observer keeps widgets current.
-        // Widgets draw the alert limits, the chosen account order, and custom widgets their saved config, so a change to any redraws them.
+        // Widgets draw the alert limits, the chosen account order and colors, and custom widgets their saved config, so a change to any redraws them.
         usageRepository.snapshots
             .onEach { UsageTile.requestUpdate(this) }
             .combine(
                 settingsRepository.settings.distinctUntilChanged { old, new ->
                     old.alertLimits() == new.alertLimits() && old.customWidgets == new.customWidgets &&
-                        old.widgetOrder == new.widgetOrder
+                        old.widgetOrder == new.widgetOrder && old.colors == new.colors
                 },
             ) { snapshots, settings -> UsageWidgets.updateAll(this, snapshots, settings) }
             .launchIn(CoroutineScope(SupervisorJob() + Dispatchers.Default))

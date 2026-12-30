@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
                 )
                 onDispose {}
             }
-            TokenWatchTheme(darkTheme = darkTheme) {
+            TokenWatchTheme(darkTheme = darkTheme, tints = settings.colors) {
                 AppNavHost()
             }
         }

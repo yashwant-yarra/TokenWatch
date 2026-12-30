@@ -207,7 +207,7 @@ private fun ConnectionCard(
             if (!disconnected && snapshot.quotaWindows.isNotEmpty()) {
                 Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     snapshot.quotaWindows.sortedBy { it.windowType }.forEach { window ->
-                        MiniBand(window.leftPercent, connection.provider, stale = lapsed || snapshot.lastFailure != null)
+                        MiniBand(window.leftPercent, connection.account, stale = lapsed || snapshot.lastFailure != null)
                     }
                 }
             }

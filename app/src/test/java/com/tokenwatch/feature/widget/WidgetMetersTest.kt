@@ -41,7 +41,7 @@ class WidgetMetersTest {
         // Copilot (monthly) and Grok (weekly) have no session window: they sit on the weekly widget only.
         assertEquals(listOf(38.0, null, 1.0, null), widgetMeters(snapshots, WidgetKind.SESSION).map { it.usedPercent })
         assertEquals(listOf(35.0, null, 5.0, 25.0, 40.0), widgetMeters(snapshots, WidgetKind.WEEKLY).map { it.usedPercent })
-        assertEquals(AiProvider.entries - AiProvider.COPILOT - AiProvider.GROK, widgetMeters(snapshots, WidgetKind.SESSION).map { it.account.provider })
+        assertEquals(AiProvider.entries - AiProvider.COPILOT - AiProvider.GROK - AiProvider.ANTIGRAVITY_CLAUDE, widgetMeters(snapshots, WidgetKind.SESSION).map { it.account.provider })
         assertEquals("MONTHLY", widgetMeters(snapshots, WidgetKind.WEEKLY).first { it.account.provider == AiProvider.COPILOT }.windowLabel)
     }
 
@@ -54,7 +54,7 @@ class WidgetMetersTest {
             snapshot(AiProvider.GROK, ConnectionStatus.CONNECTED, QuotaWindowType.ROLLING_HOURS to 15.0),
         )
         val meters = combinedMeters(snapshots)
-        assertEquals(AiProvider.entries - AiProvider.ANTIGRAVITY, meters.map { it.first.account.provider })
+        assertEquals(AiProvider.entries - AiProvider.ANTIGRAVITY - AiProvider.ANTIGRAVITY_CLAUDE, meters.map { it.first.account.provider })
         // Glass, bar: session and weekly; nothing for a signed-out provider; an account's only window is never repeated as a bar.
         assertEquals(
             listOf(38.0 to 35.0, null to null, null to null, 25.0 to null, 15.0 to null),
@@ -106,7 +106,16 @@ class WidgetMetersTest {
     fun connectedProvidersGetTheMetersWhenThereAreMoreProvidersThanRoom() {
         val snapshots = listOf(snapshot(AiProvider.ANTIGRAVITY, ConnectionStatus.CONNECTED, QuotaWindowType.WEEKLY to 9.0))
         // Unconnected Grok gives way, and the rest keep their usual order.
-        assertEquals(AiProvider.entries - AiProvider.GROK, widgetMeters(snapshots, WidgetKind.WEEKLY).map { it.account.provider })
+        assertEquals(AiProvider.entries - AiProvider.GROK - AiProvider.ANTIGRAVITY_CLAUDE, widgetMeters(snapshots, WidgetKind.WEEKLY).map { it.account.provider })
+    }
+
+    @Test
+    fun antigravitysTwoSidesGetAMeterEach() {
+        val snapshots = listOf(
+            snapshot(AiProvider.ANTIGRAVITY, ConnectionStatus.CONNECTED, QuotaWindowType.ROLLING_HOURS to 9.0),
+            snapshot(AiProvider.ANTIGRAVITY_CLAUDE, ConnectionStatus.CONNECTED, QuotaWindowType.ROLLING_HOURS to 70.0),
+        )
+        assertEquals(listOf(null, null, null, 9.0, 70.0), widgetMeters(snapshots, WidgetKind.SESSION).map { it.usedPercent })
     }
 
     @Test

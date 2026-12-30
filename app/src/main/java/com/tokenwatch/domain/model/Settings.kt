@@ -17,4 +17,19 @@ data class AppSettings(
     val customWidgets: Map<Int, String> = emptyMap(),
     /** The order every widget shows accounts in; accounts missing from it go last, in the app's usual order. */
     val widgetOrder: List<AccountKey> = emptyList(),
+    /** Colors picked in Settings; an account missing from it keeps its provider's own. */
+    val colors: Map<AccountKey, BandTint> = emptyMap(),
 )
+
+/** A picked color: [hue] in degrees and [saturation] in percent. How light it is follows from what has to be readable on it. */
+data class BandTint(val hue: Int, val saturation: Int) {
+    fun encode(): String = "$hue:$saturation"
+
+    companion object {
+        /** Reads [encode]'s form; null for anything else. */
+        fun decode(value: String?): BandTint? {
+            val parts = value?.split(":")?.map { it.toIntOrNull() ?: return null } ?: return null
+            return if (parts.size == 2 && parts[0] in 0..359 && parts[1] in 0..100) BandTint(parts[0], parts[1]) else null
+        }
+    }
+}

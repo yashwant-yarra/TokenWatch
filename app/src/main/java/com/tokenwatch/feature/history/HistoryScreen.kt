@@ -34,6 +34,7 @@ import com.tokenwatch.core.ui.components.ScaleSelector
 import com.tokenwatch.core.ui.components.TopLevelBar
 import com.tokenwatch.core.ui.components.dashEffect
 import com.tokenwatch.core.ui.components.lineDash
+import androidx.compose.ui.graphics.Color
 import com.tokenwatch.core.ui.theme.ProviderColors
 import com.tokenwatch.core.util.Format
 import com.tokenwatch.domain.usecase.HistoryRange
@@ -69,10 +70,12 @@ private fun HistoryBody(
     val lines = combinedHistory(state.readings, state.group)
     // The axis covers the readings there are, not the whole range when most of it is empty.
     val from = chartStart(state.now.minus(state.range.span), lines.flatMap { it.history.segments.flatten() }.minOfOrNull { it.at }, state.now)
-    val dashes = lines.map { line -> lineDash(lines.filter { it.account.provider == line.account.provider }.indexOf(line)) }
-    // An account with several lines (Antigravity's model groups) needs each one's label to tell them apart.
+    val colors = lines.map { ProviderColors.of(it.account) }
+    // Lines that share a colour are told apart by their dashes.
+    val dashes = colors.mapIndexed { i, color -> lineDash(colors.take(i).count { it == color }) }
+    // An account with several lines needs each one's label to tell them apart.
     val names = lines.map { line -> if (lines.count { it.account == line.account } > 1) "${line.account.displayName} ${line.label}" else line.account.displayName }
-    val chartLines = lines.mapIndexed { i, it -> ChartLine(names[i], ProviderColors.of(it.account.provider), it.history, dashes[i]) }
+    val chartLines = lines.mapIndexed { i, it -> ChartLine(names[i], colors[i], it.history, dashes[i]) }
     val alertUsed = state.limits?.let { (if (state.group == WindowGroup.WEEKLY) it.weekly else it.session).toDouble() }
     val description = buildString {
         append("${state.group.label} history, last ${state.range.label}. ")
@@ -118,15 +121,14 @@ private fun HistoryBody(
         // The legend doubles as each line's summary.
         lines.forEachIndexed { index, line ->
             item(key = "${line.account.id}:${line.label}") {
-                Arrive(index + 2) { LegendRow(line, dashes[index]) }
+                Arrive(index + 2) { LegendRow(line, colors[index], dashes[index]) }
             }
         }
     }
 }
 
 @Composable
-private fun LegendRow(line: ProviderHistory, dash: Dp?) {
-    val color = ProviderColors.of(line.account.provider)
+private fun LegendRow(line: ProviderHistory, color: Color, dash: Dp?) {
     Column {
         Rule()
         Row(

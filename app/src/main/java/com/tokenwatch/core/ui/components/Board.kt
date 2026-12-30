@@ -96,9 +96,9 @@ fun QuotaBand(
     val colors = MaterialTheme.colorScheme
     // A changed row holds black in both themes, its type lit in the provider's colour, until it has been seen.
     val track = if (changed) Concourse.SignInk else signColors().track
-    val onTrack = if (changed) ProviderColors.band(provider) else colors.onSurface
+    val onTrack = if (changed) ProviderColors.band(window.account) else colors.onSurface
     // Stale bands stay opaque so their type keeps its contrast; the dashed frame and the stamp carry "stale".
-    val band = ProviderColors.band(provider)
+    val band = ProviderColors.band(window.account)
     val past = window.isPastLine(limits)
     val line = limits?.forWindow(window)
     val tick = if (past) colors.error else colors.outline
@@ -205,10 +205,10 @@ fun BandStack(windows: List<QuotaWindow>, now: Instant, limits: AlertLimits?, st
     }
 }
 
-/** A small band for lists: track plus provider-coloured fill, faded when the reading is stale. */
+/** A small band for lists: track plus the account's coloured fill, faded when the reading is stale. */
 @Composable
-fun MiniBand(left: Double?, provider: AiProvider, stale: Boolean, modifier: Modifier = Modifier) {
-    val band = ProviderColors.band(provider).let { if (stale) it.copy(alpha = 0.45f) else it }
+fun MiniBand(left: Double?, account: AccountKey, stale: Boolean, modifier: Modifier = Modifier) {
+    val band = ProviderColors.band(account).let { if (stale) it.copy(alpha = 0.45f) else it }
     Box(
         modifier
             .size(44.dp, 10.dp)

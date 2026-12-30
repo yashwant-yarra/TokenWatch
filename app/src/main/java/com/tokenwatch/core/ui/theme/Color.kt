@@ -2,9 +2,12 @@ package com.tokenwatch.core.ui.theme
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.luminance
+import com.tokenwatch.domain.model.AccountKey
 import com.tokenwatch.domain.model.AiProvider
+import com.tokenwatch.domain.model.BandTint
 
 // The Concourse: a pale stone ground (light) or near-black (dark), black sign type, provider-coloured
 // sign bands over an empty track, and one rose red held back for alerts only.
@@ -67,6 +70,7 @@ object ProviderColors {
         AiProvider.COPILOT to Color(0xFF8250DF),
         AiProvider.GROK to Color(0xFF55606E),
         AiProvider.ANTIGRAVITY to Color(0xFF846500),
+        AiProvider.ANTIGRAVITY_CLAUDE to Color(0xFF4F7A1A),
     )
     private val dark = mapOf(
         AiProvider.CLAUDE to Color(0xFFE08B6B),
@@ -75,11 +79,12 @@ object ProviderColors {
         AiProvider.COPILOT to Color(0xFFA371F7),
         AiProvider.GROK to Color(0xFFB4BFCC),
         AiProvider.ANTIGRAVITY to Color(0xFFE3C44F),
+        AiProvider.ANTIGRAVITY_CLAUDE to Color(0xFFB4D667),
     )
 
     // Sign bands: the same bright panel in both themes, light enough that black sign type reads on it
     // at 7:1 or better. Grok's mark is black and white, so its band is steel;
-    // Antigravity's is gold, the hue furthest from the other five.
+    // Antigravity's is gold, the hue furthest from the other five, and its Claude side's is the lime next to it.
     private val bands = mapOf(
         AiProvider.CLAUDE to Color(0xFFE89A7B),
         AiProvider.CODEX to Color(0xFF3CCB9C),
@@ -87,18 +92,43 @@ object ProviderColors {
         AiProvider.COPILOT to Color(0xFFB79CFF),
         AiProvider.GROK to Color(0xFF99A1AE),
         AiProvider.ANTIGRAVITY to Color(0xFFE3C44F),
+        AiProvider.ANTIGRAVITY_CLAUDE to Color(0xFFB4D667),
     )
 
-    /** A provider's line colour on the ground. */
+    /** An account's line colour on the ground. */
     @Composable
     @ReadOnlyComposable
-    fun of(provider: AiProvider): Color = (if (LocalIsDarkTheme.current) dark else light).getValue(provider)
+    fun of(account: AccountKey): Color {
+        val tint = LocalBandTints.current[account]
+        return when {
+            tint == null -> (if (LocalIsDarkTheme.current) dark else light).getValue(account.provider)
+            LocalIsDarkTheme.current -> tint.band()
+            else -> tint.lineOnLight()
+        }
+    }
 
-    /** A provider's sign band. */
-    fun band(provider: AiProvider): Color = bands.getValue(provider)
+    /** An account's sign band. */
+    @Composable
+    @ReadOnlyComposable
+    fun band(account: AccountKey): Color = band(account, LocalBandTints.current[account])
 
-    /** For views outside Compose, such as home-screen widgets. */
-    fun argb(provider: AiProvider, isDark: Boolean): Int = (if (isDark) dark else light).getValue(provider).toArgb()
+    /** The band with [tint] picked, or the provider's own when it's null. Also for home-screen widgets, outside Compose. */
+    fun band(account: AccountKey, tint: BandTint?): Color = tint?.band() ?: bands.getValue(account.provider)
+}
 
-    fun bandArgb(provider: AiProvider): Int = band(provider).toArgb()
+/** The colours picked in Settings. */
+val LocalBandTints = staticCompositionLocalOf { emptyMap<AccountKey, BandTint>() }
+
+/** The deepest shade of this tint that black sign type still reads on at 7:1. */
+internal fun BandTint.band(): Color = shade(62..100) { contrast(it, Concourse.SignInk) >= 7f }
+
+/** The brightest shade of this tint that still shows on the light ground at 3:1. On the dark ground the band itself does. */
+internal fun BandTint.lineOnLight(): Color = shade(60 downTo 0) { contrast(it, Concourse.LightGround) >= 3f }
+
+private fun BandTint.shade(lightness: IntProgression, readable: (Color) -> Boolean): Color =
+    lightness.asSequence().map { Color.hsl(hue.toFloat(), saturation / 100f, it / 100f) }.first(readable)
+
+internal fun contrast(a: Color, b: Color): Float {
+    val (dark, light) = listOf(a.luminance(), b.luminance()).sorted()
+    return (light + 0.05f) / (dark + 0.05f)
 }

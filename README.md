@@ -4,7 +4,7 @@ Kotlin, Jetpack Compose, Material 3, MVVM, Hilt, Room, DataStore, Navigation Com
 Private Android app that reads subscription quota from the signed-in Claude, Codex, Gemini,
 GitHub Copilot, Grok, and Antigravity usage pages. Extracted percentages and reset times stay on-device in Room.
 
-Current version: **1.6.1**. Signed APKs and release notes are on the
+Current version: **1.6.2**. Signed APKs and release notes are on the
 [releases page](https://github.com/yashwant-yarra/TokenWatch/releases).
 
 ## Run
@@ -28,7 +28,8 @@ the app. Settings can also notify you when a session or weekly quota reaches a c
 monthly windows (Copilot's AI credits) use the weekly limit. Grok's reader is unverified: it was
 written without seeing a signed-in usage page, so it may report that the page didn't load. Antigravity is read
 from its web app (antigravity.google.com), which reports separate limits for its Gemini models and its
-Claude and GPT models; finish the web app's introduction once before its usage page appears. If a provider signs you out, its
+Claude and GPT models; finish the web app's introduction once before its usage page appears. One sign-in gives two entries, each with its own
+bands, widget meter, alerts and history: "Antigravity" (Gemini) and "Antigravity Claude" (Claude and GPT, which share a limit). If a provider signs you out, its
 connection shows as expired with a Reconnect button.
 
 A connected provider also offers **Add another account**. Further accounts are shown as "Claude 2",
@@ -41,12 +42,14 @@ Provider markup changes may require an app update.
 
 - **History** keeps every reading on the device for 35 days and charts session windows or
   weekly & monthly windows for all accounts. Further lines of a provider
-  (more accounts, or Antigravity's model groups) share its colour, dashed.
+  (more accounts) share its colour, dashed.
 - **Home-screen widgets**: "Current session", "Weekly & monthly", and "Session & weekly" (one row,
   resizable in width: session as the glass, weekly as a bar under it; an account with one limit gets one bar). Widgets draw your alert line
   and turn red past it. Copilot and Grok have no session window, so session widgets leave them out.
   They show one account per provider, the first that's connected, for up to five providers; connected ones get the room first.
-  An account with several limits of a kind (Antigravity) shows the one closest to running out.
+  An account with several limits of a kind shows the one closest to running out.
+- **Colors**: in Settings, give any account its own color, used on its bands, history line and widgets. Brightness is
+  set for you so the text on a band stays readable.
 - **Custom widget**: in Settings, pick a style (session, weekly, or both) and up to five accounts to show,
   then add it to the home screen. Added from the launcher's own widget list, it shows the same accounts as
   the built-in widgets, in the "both" style.

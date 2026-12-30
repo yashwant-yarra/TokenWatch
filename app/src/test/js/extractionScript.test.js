@@ -222,7 +222,7 @@ if (require.main === module) {
   assert.ok(reset > new Date(), "a date without a year is the next one to come");
   assert.equal(grok(el("body", el("div", "Ask Grok anything"))), null, "no usage block gives no reading");
   assert.equal(grok(el("body", el("div", "Ask Grok anything")), true), signedOut, "an accounts.x.ai sign-in link reads as signed out");
-  // Antigravity (Settings > Models, seen 2026-12-12): two model groups, each with a weekly and a five-hour limit.
+  // Antigravity (Settings > Usage, seen 2026-12-30): two model groups, each with a weekly and a five-hour limit.
   const antigravityScript = kt.match(/val ANTIGRAVITY_SCRIPT = """([\s\S]*?)"""/)[1].replace(/\$SIGNED_OUT/g, signedOut)
     .replace(/\$RESET_INSTANT/, () => resetJs).replace(/\$GOOGLE_ACCOUNT/, () => accountReader("GOOGLE_ACCOUNT"));
   const antigravity = (page, account = "Google Account: Dev Person  \n(dev.person@gmail.com)", menu = []) => {
@@ -231,7 +231,7 @@ if (require.main === module) {
     return eval(antigravityScript);
   };
   const limit = (name, percent, text) => el("div", el("div", name), ...(text ? [el("div", text)] : []), el("div", percent));
-  const ag = JSON.parse(antigravity(el("body", el("div", "Settings", "Models", "Models & Usage", "Manage your model quota and credits."),
+  const ag = JSON.parse(antigravity(el("body", el("div", "Settings", "Models", "Usage", "Manage your plan, model quota, and credits."),
     el("div", "Plan", "Your plan: Google AI Pro", "You can upgrade to a Google AI Ultra plan to receive higher rate limits."),
     el("div", el("h3", "Gemini Models"),
       limit("Weekly Limit Remaining", "91%", "You have used some of your weekly limit, it will fully refresh in 6 days, 20 hours."),
@@ -256,11 +256,11 @@ if (require.main === module) {
     limit("Five Hour Limit Remaining", "0%", "You have hit your 5-hour limit, it will refresh in 17 minutes. If on a supported paid plan, you can use AI credits in the interim."))));
   assert.deepEqual(spent.windows.map(w => [w.percent, !!w.resetsAt]), [[74, false], [0, true]]);
   assert.ok(Math.abs(Date.parse(spent.windows[1].resetsAt) - (now + 17 * 60000)) < 5000);
-  // A phone stops at the Settings menu: only "Models" is chosen, and that poll gives no reading.
+  // A phone stops at the Settings menu: only "Usage" is chosen, and that poll gives no reading.
   const clicked = [];
-  const menu = ["General", "Models", "Environment"].map(name => ({ innerText: name, click: () => clicked.push(name) }));
-  assert.equal(antigravity(el("body", el("div", "Settings", "General", "Models", "Environment")), undefined, menu), null);
-  assert.deepEqual(clicked, ["Models"]);
+  const menu = ["General", "Models", "Usage", "Environments"].map(name => ({ innerText: name, click: () => clicked.push(name) }));
+  assert.equal(antigravity(el("body", el("div", "Settings", "General", "Models", "Usage", "Environments")), undefined, menu), null);
+  assert.deepEqual(clicked, ["Usage"]);
   assert.equal(antigravity(el("body", el("div", "Sign in")), null), signedOut);
   // Claude: the address comes from the page's own account data, which loads asynchronously. The first
   // poll starts the lookup and holds the reading back; the next poll reports it with the address.
